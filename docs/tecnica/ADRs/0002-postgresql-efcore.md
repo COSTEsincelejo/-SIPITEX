@@ -9,10 +9,10 @@ La app necesitaba persistencia durable en despliegue (Render / Docker). SQLite e
 
 ## Decisión
 
-- Motor: **PostgreSQL 16** (Npgsql EF Core `10.0.0`, EF Core `10.0.9`).
+- Motor: **PostgreSQL 16** (Npgsql EF Core `10.0.0`, EF Core `10.0.15`).
 - Contexto: `SipitexDbContext` en Infrastructure; migraciones en `src/Sipitex.Infrastructure/Migrations`.
 - Arranque: `MigrateAsync` vía `DbInitializer.InitializeAsync`.
-- Blueprint: `render.yaml` DB `sipitex-db`; Compose: imagen `postgres:16`.
+- Producción: PostgreSQL administrado en **Neon**, conectado por `DATABASE_URL` (el Blueprint `render.yaml` ya no crea base en Render). Compose: imagen `postgres:16`.
 
 ## Consecuencias
 

@@ -19,13 +19,15 @@ Versiones según `.csproj` al 2026-11-11. Licencias típicas del paquete (verifi
 |---------|---------|-------------------|
 | ClosedXML | 0.105.0 | MIT (paquete) |
 | DocumentFormat.OpenXml | 3.3.0 | MIT |
-| MailKit | 4.14.1 | MIT |
-| Microsoft.Extensions.Http | 10.0.9 | Licencia Microsoft .NET |
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.9 | Licencia Microsoft .NET |
-| Microsoft.EntityFrameworkCore | 10.0.9 | Licencia Microsoft .NET |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.9 | Licencia Microsoft .NET |
+| MailKit | 4.18.2 | MIT |
+| Microsoft.Extensions.Http | 10.0.15 | Licencia Microsoft .NET |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 | Licencia Microsoft .NET |
+| Microsoft.EntityFrameworkCore | 10.0.15 | Licencia Microsoft .NET |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.15 | Licencia Microsoft .NET |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 | PostgreSQL License / licencia del paquete Npgsql |
-| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.9 | Licencia Microsoft .NET |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | Licencia Microsoft .NET |
+| System.Security.Cryptography.Xml / .Pkcs | 10.0.15 | Licencia Microsoft .NET (MIT) |
+| MimeKit | 4.18.2 | MIT |
 | QRCoder | 1.6.0 | MIT |
 | QuestPDF | 2025.7.1 | **Community** (`QuestPDF.Settings.License = LicenseType.Community` en PDF/reportes) |
 
@@ -33,9 +35,9 @@ Versiones según `.csproj` al 2026-11-11. Licencias típicas del paquete (verifi
 
 | Paquete | Versión | Notas |
 |---------|---------|-------|
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.9 | Microsoft .NET |
-| Microsoft.EntityFrameworkCore.Design | 10.0.9 | Microsoft .NET |
-| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.9 | Microsoft .NET |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 | Microsoft .NET |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 | Microsoft .NET |
+| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.15 | Microsoft .NET |
 | Serilog.AspNetCore | 10.0.0 | Apache-2.0 |
 | Serilog.Formatting.Compact | 3.0.0 | Apache-2.0 |
 | Serilog.Sinks.Console | 6.1.1 | Apache-2.0 |
@@ -52,15 +54,16 @@ Versiones según `.csproj` al 2026-11-11. Licencias típicas del paquete (verifi
 | Paquete | Versión | Notas |
 |---------|---------|-------|
 | coverlet.collector | 6.0.4 | MIT |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.0 | Microsoft .NET |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | Microsoft .NET |
 | Npgsql / Npgsql.EF Core | 10.0.0 | Npgsql |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.9 | Microsoft .NET |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 | Microsoft .NET |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.14 | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | 17.14.1 | Microsoft |
 | Moq | 4.20.72 | BSD-3-Clause |
 | Serilog | 4.3.0 | Apache-2.0 |
 | xunit / xunit.runner.visualstudio | 2.9.3 / 3.1.4 | Apache-2.0 |
 
-Dependencias **transitivas** vulnerables: ver [`docs/calidad/VULNERABILIDADES.md`](../calidad/VULNERABILIDADES.md) (MimeKit, Cryptography.Pkcs/Xml, etc.).
+Vulnerabilidades NuGet: ninguna al 2026-11-30 (PR #169). Historial en [`docs/calidad/VULNERABILIDADES.md`](../calidad/VULNERABILIDADES.md).
 
 ## 3. Librerías estáticas en `wwwroot/lib` (vendor)
 

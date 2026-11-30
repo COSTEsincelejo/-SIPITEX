@@ -1,7 +1,23 @@
-# CHANGELOG — SIPITEX hasta entrega documental v1.0
+# CHANGELOG — SIPITEX
 
 Formato: hitos agrupados. Fechas y PRs tomados del historial git / mensajes de commit mergeados.  
 **No** hay git tags; **v1.0** es etiqueta documental sobre `main` `52e4170` (#162).
+
+---
+
+## [v1.1] — 2026-11-30 (flujo oficial, despacho y dependencias)
+
+Correcciones del análisis lógico del proyecto (actores, flujo y concordancia). Las reglas vigentes quedan en [01-Requisitos §1.7](../01-Requisitos.md#17-flujo-oficial-de-producción-reglas-vigentes). Suite: **810 pruebas pasando**.
+
+| PR | Correcciones | Resumen |
+|----|--------------|---------|
+| **#164** | C3, C4, C15 | Aprobar orden: Administrador o Instructor con `Ordenes.Aprobar`; al aprobar se crean las líneas de material desde la receta; el MES exige materiales entregados |
+| **#165** | C1, C2, C6 | Camino único de producción: se quita `AddProduction`; la sesión de ficha no avanza la orden; recibir en bodega solo Encargado/Admin y desde la última etapa |
+| **#166** | C7, C8, C9 | Calidad por unidades con un solo dictamen (Aprobada / Reproceso a Confección / Rechazada como merma); estado por prenda sincronizado |
+| **#167** | C5, C12, C13, C14 | Costo real de la prenda por materiales (costo de entrega o de solicitud ÷ unidades recibidas); mano de obra como referencia |
+| **#168** | C10, C11 | Despacho de producto terminado y traslados entre plantas con acta |
+| **#169** | — | Dependencias sin vulnerabilidades: .NET/EF 10.0.15, MailKit/MimeKit 4.18.2, Cryptography.Xml/Pkcs 10.0.15, SQLitePCLRaw 2.1.14; Docker `sdk:10.0.404` / `aspnet:10.0.15` |
+| (este) | — | Documentación técnica alineada; `render.yaml` en plan gratis sin base de Render (producción en Neon con `DATABASE_URL`); `docker-compose` con Brevo por defecto |
 
 ---
 

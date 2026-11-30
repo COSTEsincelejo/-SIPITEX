@@ -1,8 +1,8 @@
 # Despliegue en Render
 
-La app se construye con el `Dockerfile` de la raíz (runtime Docker, no .NET nativo). La etapa de build usa el SDK 10.0.401, publica en Release y la imagen final es `aspnet:10.0.9`. Al arrancar, `dotnet Sipitex.Web.dll` lee `PORT` y escucha en `http://0.0.0.0:${PORT}`. Render inyecta `PORT` (por defecto 10000). En local el valor es 8080.
+La app se construye con el `Dockerfile` de la raíz (runtime Docker, no .NET nativo). La etapa de build usa el SDK 10.0.404, publica en Release y la imagen final es `aspnet:10.0.15`. Al arrancar, `dotnet Sipitex.Web.dll` lee `PORT` y escucha en `http://0.0.0.0:${PORT}`. Render inyecta `PORT` (por defecto 10000). En local el valor es 8080.
 
-`render.yaml` fija `branch: main`, `autoDeploy: true` y `healthCheckPath: /healthz`. `/healthz` responde `200` y `ok` sin autenticación y sin consultar la base. `/health` sigue existiendo y sí revisa PostgreSQL.
+`render.yaml` describe solo el servicio web en **plan gratis** (`plan: free`) y fija `branch: main`, `autoDeploy: true` y `healthCheckPath: /healthz`. La base de datos **no** está en Render: es PostgreSQL en **Neon** y se conecta con `DATABASE_URL`. En plan gratis el servicio se suspende tras un rato sin tráfico; la primera visita después tarda unos segundos en despertar. `/healthz` responde `200` y `ok` sin autenticación y sin consultar la base. `/health` sigue existiendo y sí revisa PostgreSQL.
 
 ## Variables de entorno (solo nombres)
 
@@ -13,9 +13,9 @@ La app se construye con el `Dockerfile` de la raíz (runtime Docker, no .NET nat
 - `SEED_DEMO_DATA` — `true` solo en una demo. Si no está, manda `Seed:DemoUsers` (apagado en producción).
 - `ADMIN_SEED_PASSWORD` — admin inicial si la base no tiene administradores. No se escribe en el log.
 - `Email__Enabled` — `true` para enviar. En `false` el envío falla con un error visible; no se simula una entrega.
-- `Email__Provider` — en producción `Brevo` (HTTPS, puerto 443). También se aceptan `Resend`, `Smtp` y `Outbox`.
+- `Email__Provider` — en producción `Brevo` (HTTPS, puerto 443). También se aceptan `Resend`, `Smtp` y `Outbox` (opcionales).
 - `Email__ApiKey` — clave del proveedor API. No va en git.
-- `Email__FromAddress` — remitente verificado en Resend o Brevo.
+- `Email__FromAddress` — remitente verificado en Brevo (o en el proveedor configurado).
 - `Email__FromName` — nombre que ve el destinatario (`SIPITEX`).
 - `Email__Host`, `Email__User`, `Email__Password` — solo si `Email__Provider=Smtp`. El plan gratis de Render bloquea los puertos 25, 465 y 587.
 - `Email__Provider=Outbox` guarda el mensaje en `EmailOutboxMessages` y no lo entrega.
@@ -70,15 +70,17 @@ flowchart TB
     Nav[Navegador]
   end
   subgraph Render_cloud["Render"]
-    Web[Web service sipitex<br/>Docker Dockerfile<br/>SDK 10.0.401 → aspnet 10.0.9<br/>PORT / healthCheckPath /healthz]
-    PG[(PostgreSQL 16<br/>sipitex-db / sipitex)]
+    Web[Web service sipitex · plan free<br/>Docker Dockerfile<br/>SDK 10.0.404 → aspnet 10.0.15<br/>PORT / healthCheckPath /healthz]
+  end
+  subgraph Neon_cloud["Neon"]
+    PG[(PostgreSQL<br/>DATABASE_URL)]
   end
   subgraph Externos
     Mail[Brevo u otro Email__Provider]
     GH[GitHub main + Deploy Hook CI]
   end
   Nav -->|HTTPS| Web
-  Web -->|Npgsql ConnectionStrings / DATABASE_URL| PG
+  Web -->|Npgsql DATABASE_URL, SSL| PG
   Web -->|API correo| Mail
   GH -->|build / autoDeploy| Web
 ```

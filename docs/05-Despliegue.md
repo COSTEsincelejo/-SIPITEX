@@ -23,7 +23,7 @@ Copiar carpeta `publish` al servidor IIS o ejecutar:
 }
 ```
 
-El motor es **PostgreSQL 16** (Npgsql + EF Core). La cadena de conexión se lee de `ConnectionStrings:DefaultConnection`. En producción use variables de entorno (`ConnectionStrings__DefaultConnection`) y no deje credenciales en el repositorio.
+El motor es **PostgreSQL 16** (Npgsql + EF Core). La cadena de conexión se lee de `ConnectionStrings:DefaultConnection`. En producción use la variable de entorno `DATABASE_URL` (o `ConnectionStrings__DefaultConnection`) y no deje credenciales en el repositorio.
 
 `SEED_DEMO_DATA` debe quedar sin definir (o en `false`) salvo demos. `Seed:DemoUsers` en `appsettings.json` ya está en `false`. Defina `ADMIN_SEED_PASSWORD` para el administrador inicial (`admin@sipitex.local`) si la base no tiene administradores. Los usuarios `*@sipitex.test` no se crean en este entorno.
 
@@ -64,7 +64,7 @@ Health check: `http://localhost:8080/health` (sin autenticación).
 | Variable de entorno | Config ASP.NET |
 |---------------------|----------------|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Cadena `ConnectionStrings__DefaultConnection` |
-| `EMAIL_PROVIDER` | `Email__Provider` → `Email:Provider` (`Resend`, `Brevo`, `Smtp`, `Outbox`) |
+| `EMAIL_PROVIDER` | `Email__Provider` → `Email:Provider` (por defecto `Brevo`; también `Resend`, `Smtp`, `Outbox`) |
 | `EMAIL_API_KEY` | `Email__ApiKey` → `Email:ApiKey` |
 | `EMAIL_FROM_ADDRESS` | `Email__FromAddress` → `Email:FromAddress` |
 | `EMAIL_FROM_NAME` | `Email__FromName` → `Email:FromName` |
@@ -91,8 +91,8 @@ Se configuran por variable de entorno o user-secrets. ASP.NET Core mapea `Email_
 
 ```bash
 dotnet user-secrets init --project src/Sipitex.Web
-dotnet user-secrets set "Email:Provider" "Resend" --project src/Sipitex.Web
-dotnet user-secrets set "Email:ApiKey" "re_..." --project src/Sipitex.Web
+dotnet user-secrets set "Email:Provider" "Brevo" --project src/Sipitex.Web
+dotnet user-secrets set "Email:ApiKey" "xkeysib-..." --project src/Sipitex.Web
 dotnet user-secrets set "Email:FromAddress" "notificaciones@tudominio.com" --project src/Sipitex.Web
 dotnet user-secrets set "Email:FromName" "SIPITEX" --project src/Sipitex.Web
 ```
@@ -133,57 +133,62 @@ Haga el backup **manualmente** antes del primer arranque con una versión nueva.
 
 ## 5.9 Entregable de fase
 
-Sistema operativo en intranet o Render + PostgreSQL + manual de operación.
+Sistema operativo en intranet o Render (plan gratis) + Neon (PostgreSQL) + manual de operación.
 
-## 5.10 Despliegue en Render (app + Postgres)
+## 5.10 Despliegue en Render (app) + Neon (PostgreSQL)
 
-Este agente **no crea** el servicio en la consola de Render. Hay que vincular el repositorio en [Render](https://render.com) (Blueprint `render.yaml` o alta manual).
+Producción corre así:
+
+- **Render, plan gratis:** servicio web con el `Dockerfile` de la raíz (SDK 10.0.404 → `aspnet:10.0.15`). Se suspende tras un rato sin tráfico y despierta con la primera visita.
+- **Neon:** PostgreSQL administrado. La app lo lee de `DATABASE_URL`. Render **no** aloja la base.
+- **GitHub Actions:** cada merge a `main` que pase `build-and-test` dispara el Deploy Hook (`RENDER_DEPLOY_HOOK_URL`).
+
+La guía operativa corta está en [DEPLOY.md](DEPLOY.md).
 
 ### Alta manual
 
-1. **PostgreSQL** — New → PostgreSQL, plan Starter (o el disponible), versión 16. Anote la **Internal Database URL**.
-2. **Web Service** — New → Web Service, repo de SIPITEX, runtime **Docker**, `Dockerfile` en la raíz. Health check: `/healthz`. La guía operativa corta está en `docs/DEPLOY.md`.
+1. **Neon** — cree el proyecto y la base `sipitex`. Copie la cadena de conexión (`postgresql://usuario:clave@host/sipitex?sslmode=require`).
+2. **Web Service en Render** — New → Web Service, repo de SIPITEX, runtime **Docker**, plan **Free**, `Dockerfile` en la raíz. Health check: `/healthz`.
 3. Variables de entorno del Web Service (sin pegar contraseñas en documentación ni en git):
 
 | Variable | Valor |
 |----------|--------|
-| `ConnectionStrings__DefaultConnection` | Cadena interna de la BD Render (`postgresql://…` o formato Npgsql). Añada `SSL Mode=Require` si usa la URL externa. |
+| `DATABASE_URL` | Cadena de Neon. Acepta `postgresql://…?sslmode=require` (se convierte a Npgsql con `SSL Mode=Require`) o formato Npgsql. |
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `Seed__DemoUsers` | `true` solo en demo; `false` en operación real |
 | `ADMIN_SEED_PASSWORD` | Contraseña del admin bootstrap (si no hay administradores) |
 | `Email__Enabled` | `true` para enviar |
-| `Email__Provider` | `Brevo` en producción. También `Resend`, `Smtp` o `Outbox` |
-| `Email__ApiKey` | Clave de Resend o Brevo. No va en git |
+| `Email__Provider` | `Brevo` en producción. Opcionales: `Resend`, `Smtp` u `Outbox` |
+| `Email__ApiKey` | Clave de Brevo. No va en git |
 | `Email__FromAddress` | Remitente verificado en el proveedor |
 | `Email__FromName` | `SIPITEX` |
-| `Email__Host` / `Email__User` / `Email__Password` | Solo si `Email__Provider=Smtp` |
+| `Email__Host` / `Email__User` / `Email__Password` | Solo si `Email__Provider=Smtp` (bloqueado en el plan gratis de Render) |
 | `Costing__LaborHourRate` | `6500` (referencia; el admin puede cambiarla en `/Costos`) |
 
-4. El primer arranque ejecuta `MigrateAsync` y crea el esquema en la BD administrada.
+4. El primer arranque ejecuta `MigrateAsync` y crea el esquema en Neon.
 5. Compruebe `https://<servicio>.onrender.com/healthz` → `200` y cuerpo `ok`. `/version` devuelve el commit en JSON.
 6. La pantalla de login es `https://<servicio>.onrender.com/Account/Login`. Con `SEED_DEMO_DATA=true` valen los usuarios demo; si no, el admin de `ADMIN_SEED_PASSWORD`.
 
-Los datos **persisten** en Postgres administrado entre reinicios del Web Service (a diferencia del SQLite efímero en disco del contenedor).
+Los datos **persisten** en Neon entre deploys y reinicios del Web Service. El disco del contenedor en Render no guarda nada.
 
 La URL pública la asigna Render al crear el servicio (`https://<nombre>.onrender.com`). No se publica aquí una URL concreta porque depende de la cuenta y del nombre del servicio.
 
 ### Blueprint
 
-`render.yaml` en la raíz describe el Web Service (Dockerfile) + Postgres 16. En el dashboard: New → Blueprint → seleccionar el repo. Las credenciales y el resto de variables listadas abajo van con `sync: false`: Render las pide en el panel y **no** quedan en git.
+`render.yaml` en la raíz describe **solo** el Web Service (Dockerfile, plan `free`). No crea base de datos en Render. En el dashboard: New → Blueprint → seleccionar el repo. `DATABASE_URL` y los secretos van con `sync: false`: Render los pide en el panel y **no** quedan en git.
 
 ## 5.11 Variables de entorno a configurar manualmente en Render antes del primer arranque
 
 Completar en el panel del Web Service (Environment). **No** pegue valores reales en el repositorio ni en esta guía.
 
-- [ ] `ConnectionStrings__DefaultConnection` — la genera Render al vincular `sipitex-db` (`fromDatabase.connectionString` en el Blueprint).
+- [ ] `DATABASE_URL` — cadena de conexión de Neon (`?sslmode=require`).
 - [ ] `SEED_DEMO_DATA` — `true` solo en una demo; en operación no la defina (o `false`).
 - [ ] `ADMIN_SEED_PASSWORD` — contraseña del administrador inicial (`admin@sipitex.local`) si la base no tiene administradores.
 - [ ] `Email__Enabled` — `true` para enviar códigos y alertas.
-- [ ] `Email__Provider` — `Brevo` en Render (HTTPS). `Smtp` solo si el plan permite salida 587.
+- [ ] `Email__Provider` — `Brevo` en Render (HTTPS). `Smtp` no sirve en el plan gratis (puertos 25, 465 y 587 bloqueados).
 - [ ] `Email__ApiKey` — clave del proveedor. Vacía en el repositorio.
-- [ ] `Email__FromAddress` — correo remitente verificado en Resend o Brevo.
+- [ ] `Email__FromAddress` — correo remitente verificado en Brevo.
 - [ ] `Email__FromName` — `SIPITEX`.
-- [ ] `Email__User` / `Email__Password` — solo con `Email__Provider=Smtp`.
-- [ ] `Costing__LaborHourRate` — tarifa de hora de mano de obra (referencia de negocio: 6500 COP/hora; el admin puede cambiarla luego en `/Costos`).
+- [ ] `Costing__LaborHourRate` — tarifa de hora de mano de obra. Es **solo referencia**: el costo oficial de la prenda son los materiales (ver 01-Requisitos). Valor de negocio: 6500 COP/hora; el admin puede cambiarla luego en `/Costos`.
 
-Si faltan `Email__ApiKey` o `Email__FromAddress`, el arranque escribe un error y la pantalla de confirmación dice que no se pudo enviar el correo. El código no queda vigente y no se consume el minuto de reenvío. El primer arranque aplica `MigrateAsync` sobre la Postgres administrada. Las claves de Data Protection también quedan en esa base (`DataProtectionKeys`), así que las cookies sobreviven a un redeploy.
+Si faltan `Email__ApiKey` o `Email__FromAddress`, el arranque escribe un error y la pantalla de confirmación dice que no se pudo enviar el correo. El código no queda vigente y no se consume el minuto de reenvío. El primer arranque aplica `MigrateAsync` sobre Neon. Las claves de Data Protection también quedan en esa base (`DataProtectionKeys`), así que las cookies sobreviven a un redeploy.

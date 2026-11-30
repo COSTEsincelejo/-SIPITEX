@@ -49,14 +49,16 @@ flowchart LR
     U[Usuarios / navegador]
   end
   subgraph Render
-    W[Web service sipitex<br/>runtime docker<br/>healthCheckPath /healthz<br/>branch main autoDeploy]
-    DB[(PostgreSQL 16<br/>sipitex-db<br/>database sipitex)]
+    W[Web service sipitex · plan free<br/>runtime docker<br/>healthCheckPath /healthz<br/>branch main autoDeploy]
+  end
+  subgraph Neon
+    DB[(PostgreSQL<br/>database sipitex)]
   end
   subgraph Externos
-    M[Brevo / Resend<br/>Email__Provider]
+    M[Brevo<br/>Email__Provider]
   end
   U -->|HTTPS PORT inyectado| W
-  W -->|ConnectionStrings__DefaultConnection| DB
+  W -->|DATABASE_URL · SSL| DB
   W -->|API correo| M
 ```
 

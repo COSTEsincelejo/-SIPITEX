@@ -81,7 +81,7 @@ Completar con el área jurídica. Vacío o el literal `PENDIENTE` **no se public
 3. **Cancelar orden o anular acta no revierte stock** ni consumos ya aplicados.
 4. **Nomenclatura no unificada:** «Ficha» (grupo SENA) vs ficha técnica BOM vs ficha del material; «Bodega» (rol) vs «Planta de inventario» (UI); «material» vs «insumo».
 5. **`User.FichaAsignadaId` es solo informativo:** el alcance real del instructor va por `FichaInstructor` / etapas MES.
-6. **Costeo excluye mano de obra del total** hasta que el centro defina y active la tarifa en el cálculo (hoy solo materiales; la tarifa de referencia se guarda pero no se suma).
+6. **Costeo oficial = solo materiales** (al costo de entrega ÷ unidades recibidas). La mano de obra se muestra en el bloque «Referencia con mano de obra» y no se suma; es una decisión de negocio, no un pendiente técnico.
 
 ### Técnica / legado
 7. **Código legacy sin uso de producto:** `MaterialRequest` (solicitudes 1-ítem), RF/RNF + `RequirementService` (sin pantalla / DI incompleto), búsqueda antigua `/api/busqueda` frente a `Buscar/Sugerencias`.

@@ -78,13 +78,14 @@ Si un entorno de producción arranca **sin ningún Administrador** y `ADMIN_SEED
 
 Para el demo público puede reactivarse el seed con `SEED_DEMO_DATA=true`. En la operación real de Render esa variable no se define.
 
-### Producción (Render)
+### Producción (Render + Neon)
 
-El blueprint `render.yaml` deja estos valores. Los secretos siguen en `sync: false`: se escriben en el panel y no van en git.
+La app corre en Render en **plan gratis** y la base es PostgreSQL en **Neon**. El blueprint `render.yaml` solo crea el servicio web (no crea base en Render) y deja estos valores. Los secretos siguen en `sync: false`: se escriben en el panel y no van en git.
 
 | Variable | Valor en producción |
 |----------|---------------------|
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `DATABASE_URL` | Cadena de Neon (`postgresql://…?sslmode=require`). Obligatoria en el panel. |
 | `Seed__DemoUsers` | `false` (igual que `Seed:DemoUsers` en `appsettings.json`). No defina `SEED_DEMO_DATA`. |
 | `ADMIN_SEED_PASSWORD` | Obligatoria en el panel, 6 caracteres o más. Crea `admin@sipitex.local` solo si todavía no hay un administrador. |
 | `Email__Enabled` | `true` |

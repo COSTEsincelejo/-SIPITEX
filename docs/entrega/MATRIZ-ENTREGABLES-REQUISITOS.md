@@ -20,7 +20,7 @@ Estado de cumplimiento orientativo según extracción + seed + HANDOVER (no inve
 | RF08 | Salida | Solicitar material para una orden (crear material si no existe) | Alta | Cumple | `SolicitudesMaterialController` | ≈ 01 RF06 |
 | RF09 | Salida | Aprobar o rechazar; al aprobar descontar stock | Alta | Cumple | `PlantasInventarioSolicitudesController.Resolve` | ≈ 01 RF07 |
 | RF10 | Órdenes | Crear orden con cualquier nombre de producto | Alta | Cumple | `OrdenesController.Create` + policy | ≈ 01 RF09 |
-| RF11 | Órdenes | Registrar avance y finalizar al alcanzar la meta | Alta | Cumple | MES / AddProduction / estados | ≈ 01 RF10 + RF15 (partes) |
+| RF11 | Órdenes | Registrar avance y finalizar al alcanzar la meta | Alta | Cumple | MES (`ProcessUnits` / `SendToNext` / recibir en bodega) / estados | ≈ 01 RF10 + RF15 (partes) |
 | RF12 | MRP | Mantener BOM por producto | Alta | Cumple | `MrpController` BOM CRUD | 01 RF11/RF12 textos distintos (MRP auto / ficha↔proceso) |
 | RF13 | MRP | Simular requerimiento neto frente al stock | Alta | Cumple (manual) | `MrpController.Simulate` | **01 RF11 “MRP automático”** — HANDOVER: no auto al crear OP |
 | RF14 | Fichas | Asociar ficha a proceso, instructor y orden | Alta | Cumple / parcial UI | `FichasController`; `FichaInstructor` | ≈ 01 RF12–RF13; seed RF13 Parcial |

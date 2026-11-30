@@ -1,18 +1,12 @@
-# Blueprint de Render: web (Dockerfile) + PostgreSQL 16.
+# Blueprint de Render: servicio web (Dockerfile) en plan gratis.
+# La base de datos es PostgreSQL en Neon (no una base de Render): se conecta con DATABASE_URL.
 # Las variables con sync: false se completan en el panel al crear el Blueprint.
-# No ponga secretos reales (SMTP, ADMIN_SEED_PASSWORD) en este archivo ni en git.
-databases:
-  - name: sipitex-db
-    plan: starter
-    databaseName: sipitex
-    user: sipitex
-    postgresMajorVersion: 16
-
+# No ponga secretos reales (DATABASE_URL, API key de correo, ADMIN_SEED_PASSWORD) en este archivo ni en git.
 services:
   - type: web
     name: sipitex
     runtime: docker
-    plan: starter
+    plan: free
     branch: main
     autoDeploy: true
     dockerfilePath: ./Dockerfile
@@ -20,10 +14,8 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DefaultConnection
-        fromDatabase:
-          name: sipitex-db
-          property: connectionString
+      - key: DATABASE_URL
+        sync: false
       - key: Seed__DemoUsers
         value: "false"
       - key: ADMIN_SEED_PASSWORD
@@ -38,11 +30,5 @@ services:
         sync: false
       - key: Email__FromName
         value: SIPITEX
-      - key: Email__Host
-        sync: false
-      - key: Email__User
-        sync: false
-      - key: Email__Password
-        sync: false
       - key: Costing__LaborHourRate
         sync: false

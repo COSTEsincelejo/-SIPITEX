@@ -150,7 +150,7 @@ Criterio: módulos, controllers, services y tests existentes en el repo. Los `St
 | RF12 | Ficha ↔ proceso | `FichasController` | `FichaService` | `FichaCreateAndFilterTests.cs`, `FichaInstructorProcesoTests.cs` | Distinto de BOM / ficha técnica material |
 | RF13 | Múltiples fichas / instructor | `FichasController` (`AssignInstructor`, …) | `FichaService`; entidad `FichaInstructor` | `FichaInstructorAssignmentTests.cs`, `FichaServiceScopeTests.cs` | Seed: Parcial; HANDOVER: `User.FichaAsignadaId` solo informativo |
 | RF14 | Sesión diaria | `FichasController` (`Register`, `QuickRegister`) | `FichaService` | `FichaAssignedOrderTests.cs` | |
-| RF15 | Avance vs meta | `OrdenesController` (`AddProduction`, `Detail`); `EstadisticasController` | `ProductionOrderService`, `StatisticsService` | `ProductionOrderServiceTests.cs`, `EstadisticasInstructorScopeTests.cs` | |
+| RF15 | Avance vs meta | `OrdenesController` (`Detail`, MES: `ProcessUnits`/`SendToNext`); `EstadisticasController` | `ProductionOrderService`, `StatisticsService` | `ProductionOrderServiceTests.cs`, `EstadisticasInstructorScopeTests.cs` | |
 | RF16 | Criterios por tipo de prenda | `CalidadController` | `QualityService` | `QualityInstructorScopeTests.cs` | Seed: **Ausente** (solo Aprobado/Reproceso) |
 | RF17 | Reproceso con motivo/responsable | `CalidadController.Create` | `QualityService` | `QualityInstructorScopeTests.cs` | |
 | RF18 | Reportes período/instructor | `ReportesController` (`Ordenes`, `Actividad*`, …) | reporting en Infrastructure + `ActividadInstructorService` | `ReportesInstructorScopeTests.cs`, `ReportFilterHelperTests.cs`, `ActividadInstructorServiceTests.cs` | Seed: Parcial |
@@ -353,13 +353,15 @@ Convención de ruta MVC: `/{Controller}/{Action}` salvo `BusquedaController` (`[
 | | | | Create, Edit | GET, POST | Policy=PuedeGestionarFichasTecnicas |
 | | | | AssignInstructor, RemoveInstructor, Delete | POST | Roles=Administrador |
 | OrdenesController | `.../OrdenesController.cs` | `[Authorize]` | Index, Detail | GET | Roles=Admin,Encargado,Instructor |
-| | | | Edit, Approve, Cancel, AddStage, RemoveStage, MoveStage, AssignInstructor, SetStagePermission | GET/POST | Roles=Administrador |
+| | | | Edit, Cancel, AddStage, RemoveStage, MoveStage, AssignInstructor, SetStagePermission | GET/POST | Roles=Administrador |
+| | | | Approve | POST | Policy=PuedeAprobarOrdenes (Administrador, o Instructor con permiso `Ordenes.Aprobar`) |
 | | | | Create | POST | Policy=PuedeCrearOrdenes |
-| | | | AddProduction, AddMaterial, RemoveMaterial, ImportBomMaterials, StartStage, PauseStage, ResumeStage, CompleteStage, ProcessUnits, SendToNext, PartialInventoryIn, PartialWithdraw | POST | Roles=Admin,Instructor |
+| | | | AddMaterial, RemoveMaterial, ImportBomMaterials, StartStage, PauseStage, ResumeStage, CompleteStage, ProcessUnits, SendToNext, PartialWithdraw | POST | Roles=Admin,Instructor |
+| | | | PartialInventoryIn (recibir en bodega desde la última etapa), Despachar | POST | Roles=Admin,Encargado |
 | PlantasInventarioController | `.../PlantasInventarioController.cs` | `[Authorize]` | Index, Consultar | GET | Policy=PuedeConsultarInventario |
 | | | | Detalle, Movimientos, Material, GuardarFicha, AdjustStock, UpdateStatus | GET/POST | Roles=Admin,Encargado |
 | | | | AddMaterial | POST | Policy=PuedeRegistrarMateriales |
-| | | | EditMaterial, DeleteMaterial, Create, Edit, Delete, Reactivar | GET/POST | Roles=Administrador |
+| | | | EditMaterial, DeleteMaterial, Create, Edit, Delete, Reactivar, Trasladar | GET/POST | Roles=Administrador |
 | PlantasInventarioOrdenesController | `.../PlantasInventarioOrdenesController.cs` | Roles=Admin,Instructor,Encargado | Index, Detail | GET | hereda |
 | | | | Reingreso, ValidateStock, Deliver | GET/POST | Roles=Admin,Encargado |
 | PlantasInventarioSolicitudesController | `.../PlantasInventarioSolicitudesController.cs` | Roles=Admin,Instructor,Encargado | Index, Detail | GET | hereda |
@@ -396,13 +398,16 @@ Convención de ruta MVC: `/{Controller}/{Action}` salvo `BusquedaController` (`[
 |---------|---------|
 | ClosedXML | 0.105.0 |
 | DocumentFormat.OpenXml | 3.3.0 |
-| MailKit | 4.14.1 |
-| Microsoft.Extensions.Http | 10.0.9 |
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.9 |
-| Microsoft.EntityFrameworkCore | 10.0.9 |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.9 |
+| MailKit | 4.18.2 |
+| Microsoft.Extensions.Http | 10.0.15 |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 |
+| Microsoft.EntityFrameworkCore | 10.0.15 |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.15 |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 |
-| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.9 |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 |
+| System.Security.Cryptography.Xml | 10.0.15 |
+| System.Security.Cryptography.Pkcs | 10.0.15 |
+| MimeKit | 4.18.2 |
 | QRCoder | 1.6.0 |
 | QuestPDF | 2025.7.1 |
 | TargetFramework | `net10.0` |
@@ -411,9 +416,9 @@ Convención de ruta MVC: `/{Controller}/{Action}` salvo `BusquedaController` (`[
 
 | Package | Version |
 |---------|---------|
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.9 |
-| Microsoft.EntityFrameworkCore.Design | 10.0.9 |
-| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.9 |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 |
+| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.15 |
 | Serilog.AspNetCore | 10.0.0 |
 | Serilog.Formatting.Compact | 3.0.0 |
 | Serilog.Sinks.Console | 6.1.1 |
@@ -424,10 +429,11 @@ Convención de ruta MVC: `/{Controller}/{Action}` salvo `BusquedaController` (`[
 | Package | Version |
 |---------|---------|
 | coverlet.collector | 6.0.4 |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.0 |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.15 |
 | Npgsql | 10.0.0 |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.9 |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.14 |
 | Microsoft.NET.Test.Sdk | 17.14.1 |
 | Moq | 4.20.72 |
 | Serilog | 4.3.0 |
@@ -439,8 +445,9 @@ Convención de ruta MVC: `/{Controller}/{Action}` salvo `BusquedaController` (`[
 
 | Package | Version |
 |---------|---------|
-| Microsoft.Data.Sqlite | 10.0.9 |
+| Microsoft.Data.Sqlite | 10.0.15 |
 | Npgsql | 10.0.0 |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.14 |
 | TargetFramework | `net10.0` |
 
 ---

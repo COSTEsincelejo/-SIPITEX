@@ -11,10 +11,11 @@ Gestionar la producción textil del centro: inventario de materias primas, órde
 
 | Actor | Responsabilidad |
 |-------|-----------------|
-| Administrador | Órdenes, configuración, reportes |
-| Instructor | Solicitud de materiales, registro de producción |
-| Encargado de bodega | Entradas/salidas, aprobación de solicitudes |
-| Control de calidad | Inspecciones y reprocesos |
+| Administrador | Usuarios y permisos, crear y aprobar órdenes, etapas, traslados entre plantas, costeo, reportes |
+| Instructor | Solicitud de materiales, operación de etapas (MES) y control de calidad. Con permiso: crear órdenes (`Ordenes.Crear`) y aprobarlas (`Ordenes.Aprobar`) |
+| Encargado de bodega | Entradas/salidas, aprobación de solicitudes, entrega de materiales a las órdenes, recepción del producto terminado y despacho. No aprueba órdenes |
+
+El **control de calidad** es una función (pantalla `/Calidad`), no un rol: la ejercen el Administrador y el Instructor.
 
 ## 1.3 Requisitos funcionales (RF01–RF20)
 
@@ -69,9 +70,9 @@ Además del alcance original RF01–RF20, el código incluye:
 | Plantas de inventario | `PlantasInventarioController` | Stock, resumen, ficha técnica del material y catálogo de plantas |
 | Solicitudes de planta | `PlantasInventarioSolicitudesController` | Cola de `SolicitudMaterial` por planta y rol |
 | Órdenes de planta | `PlantasInventarioOrdenesController` | Entrega y reingreso de materiales de orden |
-| Grupos de confección | `GruposConfeccionController` | Horas y prendas para costeo de mano de obra |
+| Grupos de confección | `GruposConfeccionController` | Horas y prendas para la referencia de mano de obra |
 | Consumos | `ConsumosController` | Consumo real (no solo teórico BOM) |
-| Costeo | `CostosController` | Costo de prenda (material histórico + tarifa) |
+| Costeo | `CostosController` | Costo de prenda por materiales; la tarifa de mano de obra es solo referencia (ver 1.7) |
 | Actas | `ActasController` | Ingreso/egreso con firma gráfica |
 | Trazabilidad | `TrazabilidadController` | Código único de prenda |
 | Auditoría | `AuditoriaController` | Trazabilidad de acciones críticas |
@@ -79,5 +80,26 @@ Además del alcance original RF01–RF20, el código incluye:
 | Búsqueda | `BusquedaController` | API JSON del buscador |
 | Inicio | `HomeController` | Landing y error |
 
+| Despacho | `OrdenesController.Despachar` | Salida del producto terminado recibido en bodega |
+| Traslados | `PlantasInventarioController.Trasladar` | Mover material entre plantas (salida + entrada + acta) |
+
 Detalle de mapeo: [`03-Implementacion.md`](03-Implementacion.md).
+
+## 1.7 Flujo oficial de producción (reglas vigentes)
+
+Estas reglas quedaron implementadas y probadas en los PR #164 a #168 (noviembre 2026). Son la referencia para corregir cualquier documento o pantalla que diga otra cosa.
+
+1. **Crear orden** — Administrador, o Instructor con `Ordenes.Crear`. Queda en *Pendiente*.
+2. **Aprobar orden** — Administrador, o Instructor con `Ordenes.Aprobar` (y acceso a esa orden). Al aprobar se crean las líneas de material desde la receta del producto. Si la receta está vacía, no se aprueba. El Encargado de bodega no aprueba.
+3. **Entregar materiales** — la bodega entrega las líneas de la orden. El costo de entrega queda guardado en la línea.
+4. **Producir en el MES** — las etapas no se pueden operar hasta que los materiales estén entregados. El avance de la orden **solo** se mueve en el MES; registrar una sesión de ficha no avanza la orden.
+5. **Control de calidad** — un solo dictamen por unidades: *Aprobada* pasa a la siguiente etapa, *Reproceso* vuelve a Confección, *Rechazada* es merma.
+6. **Recibir en bodega** — el Encargado de bodega o el Administrador recibe el producto terminado, y solo desde la última etapa.
+7. **Despachar** — el Encargado de bodega o el Administrador despacha prendas recibidas, sin superar lo que hay en bodega sin despachar.
+
+**Costo oficial de la prenda:** solo materiales, valorados al costo de entrega (o al de la solicitud cargada a la orden). Costo por prenda = materiales ÷ unidades recibidas; mientras no haya recibidas se muestra un estimado sobre la meta. La mano de obra (tarifa × horas) se muestra como **referencia** y no suma al costo oficial.
+
+**Estado de cada prenda:** se reparte según las unidades en proceso de cada etapa y el producto terminado, sin contar las despachadas.
+
+**Traslados entre plantas:** solo el Administrador. Genera un movimiento de salida en la planta origen y uno de entrada en la destino, y abre el acta con los movimientos precargados.
 

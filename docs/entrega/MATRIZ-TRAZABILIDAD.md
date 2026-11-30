@@ -20,16 +20,16 @@ Criterio: controllers, services y tests existentes; no “corrige” el seed.
 | RF07 | Aprobar/rechazar | Salida | `PlantasInventarioSolicitudesController.Resolve`; entrega `PlantasInventarioOrdenesController.Deliver` · `SolicitudMaterialApprovalService`, `OrderMaterialService` | `SolicitudMaterialApprovalServiceTests.cs`, `InventoryApproveRejectTests.cs` |
 | RF08 | Salida trazada por orden | Salida | `PlantasInventarioOrdenesController`, `OrdenesController` · `OrderMaterialService`, `StockMovementService` | `OrderMaterialServiceTests.cs`, `StockMovementLedgerTests.cs`, `StockUnicoDescuentoTests.cs` |
 | RF09 | Crear órdenes | Órdenes | `OrdenesController.Create` · `ProductionOrderService` | `ProductionOrderServiceTests.cs`, `OrdenesCrearPermissionTests.cs` |
-| RF10 | Estados de orden | Órdenes | `OrdenesController` (Approve, Cancel, Edit, etapas) · `ProductionOrderService`, `ProductionFlowService` | `OrderApprovePendingTests.cs`, `ProductionOrderEditCancelTests.cs`, `ProductionFlowServiceTests.cs` |
+| RF10 | Estados de orden | Órdenes | `OrdenesController` (Approve, Cancel, Edit, etapas) · `ProductionOrderService`, `ProductionFlowService` | `OrderApprovePendingTests.cs`, `OrdenesAprobarPermissionTests.cs`, `ProductionOrderEditCancelTests.cs`, `ProductionFlowServiceTests.cs` |
 | RF11 | MRP | Órdenes/MRP | `MrpController` (Index, Simulate, BOM) · `MrpService`, `BomCatalogService` | `MrpServiceTests.cs`, `BomCatalogServiceTests.cs`, `MrpGestionarFichasPermissionTests.cs` |
 | RF12 | Ficha ↔ proceso | Fichas | `FichasController` · `FichaService` | `FichaCreateAndFilterTests.cs`, `FichaInstructorProcesoTests.cs` |
 | RF13 | Múltiples fichas / instructor | Fichas | `FichasController` (AssignInstructor, …) · `FichaService`; `FichaInstructor` | `FichaInstructorAssignmentTests.cs`, `FichaServiceScopeTests.cs` |
 | RF14 | Sesión diaria | Producción | `FichasController` (Register, QuickRegister) · `FichaService` | `FichaAssignedOrderTests.cs` |
-| RF15 | Avance vs meta | Producción | `OrdenesController` (AddProduction, Detail); `EstadisticasController` · `ProductionOrderService`, `StatisticsService` | `ProductionOrderServiceTests.cs`, `EstadisticasInstructorScopeTests.cs` |
+| RF15 | Avance vs meta | Producción | MES en `OrdenesController` (ProcessUnits, SendToNext, PartialInventoryIn, Detail); `EstadisticasController` · `ProductionFlowService`, `StatisticsService` | `CaminoUnicoProduccionTests.cs`, `MesExigeMaterialesEntregadosTests.cs`, `ProductionOrderServiceTests.cs`, `EstadisticasInstructorScopeTests.cs` |
 | RF16 | Criterios por tipo de prenda | Calidad | `CalidadController` · `QualityService` | `QualityInstructorScopeTests.cs` — seed **Ausente** (solo Aprobado/Reproceso) |
-| RF17 | Reproceso motivo/responsable | Calidad | `CalidadController.Create` · `QualityService` | `QualityInstructorScopeTests.cs` |
+| RF17 | Reproceso motivo/responsable | Calidad | `CalidadController.Create` · `QualityService`, `ProductionFlowService.ApplyQualityResultAsync` | `QualityInstructorScopeTests.cs`, `CalidadPorUnidadesTests.cs` |
 | RF18 | Reportes período/instructor | Estadísticas | `ReportesController` · reporting + `ActividadInstructorService` | `ReportesInstructorScopeTests.cs`, `ReportFilterHelperTests.cs`, `ActividadInstructorServiceTests.cs` |
-| RF19 | Consumo de materiales | Estadísticas | `ConsumosController` · `MaterialConsumptionService`, `ProductionConsumptionService`, `MrpService` | `MaterialConsumptionServiceTests.cs`, `ProductionConsumptionLedgerTests.cs` |
+| RF19 | Consumo de materiales | Estadísticas | `ConsumosController` · `MaterialConsumptionService`, `ProductionConsumptionService`, `MrpService` | `MaterialConsumptionServiceTests.cs`, `ProductionConsumptionLedgerTests.cs`, `CostoRealTests.cs` |
 | RF20 | Dashboard KPI | Estadísticas | `EstadisticasController.Index`; `HomeController.Index` · `StatisticsService` | `EstadisticasInstructorScopeTests.cs` |
 
 ---
