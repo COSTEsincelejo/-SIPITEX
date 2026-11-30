@@ -274,7 +274,7 @@ public class ProductionOrderService : IProductionOrderService
         var lineasExistentes = await _requirementRepository.GetByOrderIdAsync(order.Id, cancellationToken);
         if (lineasCreadas == 0 && lineasExistentes.Count == 0)
             return ServiceResult.Fail(
-                "La orden no tiene materiales en su ficha técnica. Complete la receta antes de aprobarla.");
+                "La orden no tiene materiales en su ficha técnica. Complete la receta en «Recetas de prendas (MRP)» antes de aprobarla.");
 
         if (lineasCreadas > 0 || order.MaterialsStatus == OrderMaterialsStatus.NoAplica)
             order.MaterialsStatus = OrderMaterialsStatus.PendienteRevisionPlantaInventario;

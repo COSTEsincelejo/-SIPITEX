@@ -81,7 +81,7 @@
                 <tr>
                     <td>
                         <strong>@order.OrderNumber</strong>
-                        <div><a class="hint" asp-action="Detail" asp-route-id="@order.Id">Ver detalle / flujo</a></div>
+                        <div><a class="hint" asp-action="Detail" asp-route-id="@order.Id">Ver detalle</a></div>
                     </td>
                     <td>@order.ProductName</td>
                     <td>@order.TotalQuantity</td>
@@ -119,7 +119,7 @@
                                  && order.Status is not (OrderStatus.Finalizada or OrderStatus.Cancelada)
                                  && order.CanRegisterProduction)
                         {
-                            <a asp-action="Detail" asp-route-id="@order.Id" class="small ghost">Operar en MES</a>
+                            <a asp-action="Detail" asp-route-id="@order.Id" class="small ghost">Abrir orden</a>
                         }
                         else if (order.Status == OrderStatus.Cancelada)
                         {

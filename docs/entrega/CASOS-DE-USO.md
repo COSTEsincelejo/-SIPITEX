@@ -55,7 +55,7 @@ Fuentes: `docs/MANUAL-*.md`, `README.md`, extracción §3 y §6, IEEE 830 matriz
 
 ### CU-I01 — Ver y avanzar órdenes de su alcance
 - **Pre:** Instructor autenticado; asignación por etapa MES o ficha.
-- **Aceptación:** Lista restringida a su alcance. Crear OP solo con permiso `Ordenes.Crear`; aprobarla solo con `Ordenes.Aprobar` y acceso a esa orden. Opera etapas en el MES (*Operar en MES*) cuando los materiales ya fueron entregados.
+- **Aceptación:** Lista restringida a su alcance. Crear OP solo con permiso `Ordenes.Crear`; aprobarla solo con `Ordenes.Aprobar` y acceso a esa orden. Opera etapas en el MES (pestaña *Producción* del detalle) cuando los materiales ya fueron entregados.
 - **Evidencia:** `OrdenesCrearPermissionTests`, `OrdenesAprobarPermissionTests`, `MesExigeMaterialesEntregadosTests`, scope tests.
 
 ### CU-I02 — Solicitar insumos / materiales
