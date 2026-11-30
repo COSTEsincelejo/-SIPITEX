@@ -17,7 +17,8 @@ Correcciones del análisis lógico del proyecto (actores, flujo y concordancia).
 | **#167** | C5, C12, C13, C14 | Costo real de la prenda por materiales (costo de entrega o de solicitud ÷ unidades recibidas); mano de obra como referencia |
 | **#168** | C10, C11 | Despacho de producto terminado y traslados entre plantas con acta |
 | **#169** | — | Dependencias sin vulnerabilidades: .NET/EF 10.0.15, MailKit/MimeKit 4.18.2, Cryptography.Xml/Pkcs 10.0.15, SQLitePCLRaw 2.1.14; Docker `sdk:10.0.404` / `aspnet:10.0.15` |
-| (siguiente) | — | La merma y los retiros descuentan la meta: la orden se finaliza al recibir lo que queda (antes quedaba abierta para siempre si había una sola unidad rechazada) |
+| (siguiente) | — | UX: el inicio pasa a ser **Mis pendientes** por rol (tarjetas con lo que le toca a cada uno y lo que espera de otros, y órdenes en curso con su paso y responsable) |
+| #171 | — | La merma y los retiros descuentan la meta: la orden se finaliza al recibir lo que queda (antes quedaba abierta para siempre si había una sola unidad rechazada) |
 | #170 | — | Documentación técnica alineada; `render.yaml` en plan gratis sin base de Render (producción en Neon con `DATABASE_URL`); `docker-compose` con Brevo por defecto |
 
 ---

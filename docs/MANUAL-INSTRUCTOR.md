@@ -2,6 +2,10 @@
 
 SIPITEX para el rol Instructor. Trabaja con las órdenes, fichas y calidad de su alcance (órdenes asignadas por etapa MES o ficha). No administra el catálogo de plantas ni importa Excel.
 
+## Inicio: Mis pendientes
+
+Al entrar, la pantalla **Mis pendientes** muestra lo que le toca: órdenes listas para producir y unidades que esperan calidad, cada una con su botón. Las tarjetas punteadas muestran lo que espera de otro rol: órdenes sin material (bodega) o sin aprobar (Administrador). Con el permiso `Ordenes.Aprobar` también ve las órdenes por aprobar.
+
 ## Órdenes de producción
 
 1. Abra **Órdenes de producción**.

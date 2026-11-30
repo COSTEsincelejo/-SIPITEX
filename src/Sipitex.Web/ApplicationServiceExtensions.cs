@@ -50,6 +50,7 @@ public static class ApplicationServiceExtensions
         // Control de calidad y estadísticas del dashboard
         services.AddScoped<IQualityService, QualityService>();
         services.AddScoped<IStatisticsService, StatisticsService>();
+        services.AddScoped<IPendientesService, PendientesService>();
 
         // Cuentas de usuario, plantasInventario y recuperar contraseña
         services.AddScoped<IUserAccountService, UserAccountService>();
