@@ -1,5 +1,7 @@
 # Ampliación MES — Órdenes de producción
 
+> **Documento histórico (2026-08-06).** Desde el PR #165 (noviembre 2026) `AddProduction` ya no existe: el avance de la orden solo se registra en el MES. Las reglas vigentes están en [01-Requisitos §1.7](01-Requisitos.md#17-flujo-oficial-de-producción-reglas-vigentes).
+
 ## Fecha
 2026-08-06
 

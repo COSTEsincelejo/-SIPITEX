@@ -86,5 +86,6 @@ Rutas paralelas: `SolicitudMaterial` (multi-ítem a planta) con aprobación y `E
 
 ## Despliegue
 
-- **Render:** `render.yaml` — web Docker + DB `sipitex-db` PostgreSQL 16.
+- **Render (plan gratis):** `render.yaml` — solo el servicio web Docker (`sdk:10.0.404` → `aspnet:10.0.15`).
+- **Neon:** PostgreSQL administrado de producción, vía `DATABASE_URL`.
 - **Local:** `docker-compose.yml` — servicios `db` (postgres:16) + `sipitex` (puerto 8080).

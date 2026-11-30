@@ -31,7 +31,7 @@ services:
       # Primer arranque sin Administrador: defina ADMIN_SEED_PASSWORD (≥ 6) en .env / el entorno.
       ADMIN_SEED_PASSWORD: "${ADMIN_SEED_PASSWORD:-}"
       Email__Enabled: "true"
-      Email__Provider: "${EMAIL_PROVIDER:-Resend}"
+      Email__Provider: "${EMAIL_PROVIDER:-Brevo}"
       Email__ApiKey: "${EMAIL_API_KEY:-}"
       Email__FromAddress: "${EMAIL_FROM_ADDRESS:-}"
       Email__FromName: "${EMAIL_FROM_NAME:-SIPITEX}"

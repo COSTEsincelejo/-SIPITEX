@@ -5,13 +5,15 @@ Licencias: SBOM CycloneDX (`sbom.json`) y/o `.nuspec` / `LICENSE*` en caché NuG
 
 Target framework de los proyectos de app: `net10.0`.
 
+> System.Security.Cryptography.Xml/Pkcs, MimeKit y SQLitePCLRaw.bundle_e_sqlite3 se referencian **a propósito** aunque ya llegan como transitivas: fijan versiones sin vulnerabilidades (PR #169, ver [VULNERABILIDADES.md](../calidad/VULNERABILIDADES.md)).
+
 ## Sipitex.Web
 
 | Package | Versión | Licencia |
 |---------|---------|----------|
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.9 | MIT (SBOM) |
-| Microsoft.EntityFrameworkCore.Design | 10.0.9 | MIT (SBOM) |
-| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.9 | MIT (SBOM) |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 | MIT (SBOM) |
+| Microsoft.EntityFrameworkCore.Design | 10.0.15 | MIT (SBOM) |
+| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.15 | MIT (SBOM) |
 | Serilog.AspNetCore | 10.0.0 | Apache-2.0 (SBOM) |
 | Serilog.Formatting.Compact | 3.0.0 | Apache-2.0 (SBOM) |
 | Serilog.Sinks.Console | 6.1.1 | Apache-2.0 (SBOM) |
@@ -22,15 +24,18 @@ Target framework de los proyectos de app: `net10.0`.
 |---------|---------|----------|
 | ClosedXML | 0.105.0 | MIT (SBOM) |
 | DocumentFormat.OpenXml | 3.3.0 | MIT (SBOM) |
-| MailKit | 4.14.1 | MIT (SBOM) |
-| Microsoft.EntityFrameworkCore | 10.0.9 | MIT (SBOM) |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.9 | MIT (SBOM) |
+| MailKit | 4.18.2 | MIT (SBOM) |
+| Microsoft.EntityFrameworkCore | 10.0.15 | MIT (SBOM) |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.15 | MIT (SBOM) |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 | PostgreSQL (nuspec/SBOM) |
 | QRCoder | 1.6.0 | MIT (nuspec/SBOM) |
 | QuestPDF | 2025.7.1 | Community / MIT condicional (`PackageLicense.md` en paquete; código fija `LicenseType.Community`) |
-| Microsoft.Extensions.Http | 10.0.9 | MIT (SBOM) |
-| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.9 | MIT (SBOM) |
-| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.9 | MIT (SBOM) |
+| Microsoft.Extensions.Http | 10.0.15 | MIT (SBOM) |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | MIT (SBOM) |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.15 | MIT (SBOM) |
+| System.Security.Cryptography.Xml | 10.0.15 | MIT |
+| System.Security.Cryptography.Pkcs | 10.0.15 | MIT |
+| MimeKit | 4.18.2 | MIT |
 
 ## Sipitex.Application
 
@@ -48,10 +53,11 @@ Sin PackageReference.
 | Package | Versión | Licencia |
 |---------|---------|----------|
 | coverlet.collector | 6.0.4 | MIT (nuspec) |
-| Microsoft.AspNetCore.Mvc.Testing | 10.0.0 | MIT (nuspec) |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.15 | MIT (nuspec) |
 | Npgsql | 10.0.0 | PostgreSQL (SBOM) |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.0 | PostgreSQL |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.9 | MIT (nuspec) |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 | MIT (nuspec) |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.14 | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | 17.14.1 | MIT (nuspec) |
 | Moq | 4.20.72 | BSD-3-Clause (nuspec) |
 | Serilog | 4.3.0 | Apache-2.0 (SBOM) |
@@ -62,8 +68,9 @@ Sin PackageReference.
 
 | Package | Versión | Licencia |
 |---------|---------|----------|
-| Microsoft.Data.Sqlite | 10.0.9 | MIT (nuspec) |
+| Microsoft.Data.Sqlite | 10.0.15 | MIT (nuspec) |
 | Npgsql | 10.0.0 | PostgreSQL |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.14 | Apache-2.0 |
 
 ## Front estático (`src/Sipitex.Web/wwwroot/lib`)
 

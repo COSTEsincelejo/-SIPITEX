@@ -5,8 +5,8 @@
 |-------|--------|
 | **Proyecto** | SIPITEX — Sistema Integrado de Aprendizaje Producción e Inventario Textil |
 | **Institución** | SENA CMTC · Programa ADSO |
-| **Versión del documento** | 2.1 |
-| **Fecha** | 2026-07-28 |
+| **Versión del documento** | 2.2 |
+| **Fecha** | 2026-11-30 |
 | **Estado** | Alineado con la implementación actual |
 | **Tecnologías** | ASP.NET Core MVC · EF Core · PostgreSQL · Docker |
 | **Autores** | Equipo SIPITEX |
@@ -49,10 +49,13 @@ SIPITEX es una aplicación web para la **intranet del centro de formación**. Pe
 | **Solicitudes** | Pedidos de material y aprobación en planta de inventario |
 | **Órdenes** | Órdenes de producción de cualquier prenda |
 | **MRP / BOM** | Lista de materiales y cálculo de requerimientos |
-| **Fichas** | Aprendices / procesos y registro de producción |
-| **Calidad** | Inspecciones (aprobado o reproceso) |
+| **Fichas** | Aprendices / procesos y sesiones de trabajo (observaciones) |
+| **Calidad** | Inspección por unidades (aprobada, reproceso o rechazada) |
+| **Producción (MES)** | Etapas de la orden, recepción en bodega y despacho |
+| **Costeo** | Costo de la prenda por materiales; mano de obra como referencia |
+| **Plantas** | Traslado de materiales entre plantas con acta |
 | **Reportes** | Exportación PDF / Excel con filtros |
-| **Alertas** | Avisos por correo o bandeja de demostración |
+| **Alertas** | Avisos por correo (Brevo) |
 | **Estadísticas** | KPIs y gráficos de avance |
 
 **Fuera de alcance (versión actual):** facturación, nómina, ERP externo y aplicación móvil nativa.
@@ -105,24 +108,30 @@ SIPITEX es una aplicación web **monolítica por capas** (arquitectura limpia si
 
 1. Autenticar usuarios y controlar el acceso por rol o permiso.  
 2. Registrar y consultar materiales (niveles: Agotado / Por agotarse / Normal).  
-3. Crear órdenes de producción para cualquier producto.  
+3. Crear órdenes de producción para cualquier producto y aprobarlas (al aprobar se cargan los materiales desde la receta).  
 4. Mantener el BOM y simular el MRP.  
-5. Solicitar, aprobar o rechazar salidas de planta de inventario.  
-6. Registrar producción por ficha y avance de la orden.  
-7. Registrar inspecciones de calidad.  
-8. Generar reportes filtrables y alertas.
+5. Solicitar, aprobar o rechazar salidas de planta de inventario; entregar los materiales de cada orden.  
+6. Operar la producción por etapas (MES): solo después de que bodega entregue los materiales.  
+7. Inspeccionar calidad por unidades: aprobada pasa a la siguiente etapa, reproceso vuelve a Confección, rechazada es merma.  
+8. Recibir el producto terminado en bodega desde la última etapa y despacharlo.  
+9. Calcular el costo de la prenda con los materiales entregados.  
+10. Trasladar materiales entre plantas con acta.  
+11. Generar reportes filtrables y alertas.
 
 ### 2.3 Usuarios del sistema
 
 | Actor | Rol en el centro | Qué hace en SIPITEX |
 |-------|------------------|---------------------|
-| **Administrador** | Gestión del sistema | Usuarios, permisos, órdenes, reportes y alertas |
-| **Encargado de bodega** | Almacén | Stock, estado del material y aprobación de solicitudes |
-| **Instructor** | Formación / línea de producción | Solicitudes, sesiones de producción y calidad |
+| **Administrador** | Gestión del sistema | Usuarios, permisos, creación y aprobación de órdenes, etapas, traslados entre plantas, costeo, reportes y alertas |
+| **Encargado de bodega** | Almacén | Stock, aprobación de solicitudes, entrega de materiales a las órdenes, recepción del producto terminado y despacho. **No** aprueba órdenes |
+| **Instructor** | Formación / línea de producción | Solicitudes, operación de etapas (MES) y control de calidad. Con permiso: crear órdenes (`Ordenes.Crear`) y aprobarlas (`Ordenes.Aprobar`) |
+
+El control de calidad es una **función** (pantalla `/Calidad`), no un rol aparte: la ejercen el Administrador y el Instructor.
 
 ### 2.4 Restricciones
 
-- Base de datos **PostgreSQL 16** para desarrollo, intranet y Render.  
+- Base de datos **PostgreSQL**: 16 en desarrollo y Docker; en producción, PostgreSQL administrado en **Neon** (`DATABASE_URL`).  
+- Hosting de producción: **Render, plan gratis** (el servicio se suspende sin tráfico).  
 - Autenticación por **cookies** (sesión web), no JWT en la versión actual.  
 - Navegadores modernos; interfaz responsiva.  
 - Despliegue opcional con **Docker Compose**.
@@ -131,7 +140,7 @@ SIPITEX es una aplicación web **monolítica por capas** (arquitectura limpia si
 
 - Existe red local (intranet) del centro.  
 - Hay usuarios de demostración para pruebas (ver apéndice).  
-- Si no hay SMTP configurado, las alertas se guardan en la tabla `EmailOutboxMessages`.
+- El correo sale por la API de **Brevo** (HTTPS). Si falta la configuración, el envío falla con un mensaje visible; solo con `Email__Provider=Outbox` los mensajes se guardan en `EmailOutboxMessages` sin entregarse.
 
 ---
 
@@ -151,16 +160,21 @@ SIPITEX es una aplicación web **monolítica por capas** (arquitectura limpia si
 | RF08 | Salida | Solicitar material para una orden (crear material si no existe) | Alta |
 | RF09 | Salida | Aprobar o rechazar solicitud; al aprobar, descontar stock | Alta |
 | RF10 | Órdenes | Crear orden con cualquier nombre de producto | Alta |
-| RF11 | Órdenes | Registrar avance y finalizar al alcanzar la meta | Alta |
+| RF11 | Órdenes | Registrar avance por etapas (MES) y finalizar al recibir en bodega la meta. El avance solo se registra en el MES | Alta |
 | RF12 | MRP | Mantener BOM por producto | Alta |
 | RF13 | MRP | Simular requerimiento neto frente al stock | Alta |
 | RF14 | Fichas | Asociar ficha a proceso, instructor y orden | Alta |
-| RF15 | Producción | Registrar sesión diaria (ficha, unidades, observaciones) | Alta |
-| RF16 | Calidad | Registrar inspección; en reproceso exigir motivo y responsable | Media |
+| RF15 | Producción | Registrar sesión diaria (ficha, unidades, observaciones). La sesión **no** mueve el avance de la orden | Alta |
+| RF16 | Calidad | Inspeccionar por unidades con un solo dictamen: Aprobada pasa a la siguiente etapa, Reproceso vuelve a Confección (exige motivo y responsable), Rechazada es merma | Media |
 | RF17 | Reportes | Exportar inventario, órdenes, calidad y dashboard (PDF/Excel) | Alta |
 | RF18 | Reportes | Filtrar por día, semana, mes, año, instructor o ficha | Alta |
 | RF19 | Alertas | Preferencias por usuario y evaluación de eventos | Media |
 | RF20 | Estadísticas | Dashboard con KPIs y gráfico de avance | Alta |
+| RF21 | Órdenes | Aprobar orden (Administrador o Instructor con `Ordenes.Aprobar`). Al aprobar se crean las líneas de material desde la receta; sin receta no se aprueba | Alta |
+| RF22 | Producción | El MES no deja operar una orden hasta que bodega entregue sus materiales | Alta |
+| RF23 | Costeo | Costo de la prenda = materiales (al costo de entrega o de solicitud) ÷ unidades recibidas; estimado sobre la meta si aún no hay recibidas. Mano de obra solo como referencia | Alta |
+| RF24 | Despacho | Bodega despacha producto terminado de una orden, sin superar lo recibido | Media |
+| RF25 | Plantas | Trasladar materiales entre plantas con movimiento de salida y de entrada; el sistema abre el acta de traslado ya diligenciada | Media |
 
 ### 3.2 Requisitos no funcionales (RNF)
 
@@ -182,7 +196,7 @@ SIPITEX es una aplicación web **monolítica por capas** (arquitectura limpia si
 | **Usuario** | Navegador web (HTML, CSS, JavaScript) |
 | **Hardware** | Servidor HTTP o contenedor Docker |
 | **Software** | .NET 10, EF Core, QuestPDF, ClosedXML, MailKit |
-| **Comunicaciones** | HTTP(S) local; SMTP opcional para alertas |
+| **Comunicaciones** | HTTPS; correo por API de Brevo (SMTP opcional, bloqueado en el plan gratis de Render) |
 
 ---
 
@@ -207,12 +221,16 @@ Muestra **quién** usa el sistema y **qué puede hacer**.
 | 4. Consultar stock | ✓ | ✓ | ✓ |
 | 5. Solicitar material | ✓ | | ✓ |
 | 6. Aprobar / rechazar | ✓ | ✓ | con permiso |
-| 7. Crear orden | ✓ | | |
-| 8. Registrar producción | ✓ | | ✓ |
+| 7. Crear orden | ✓ | | con permiso |
+| 7b. Aprobar orden | ✓ | | con permiso |
+| 8. Operar etapas (MES) | ✓ | | ✓ |
 | 9. BOM / MRP | ✓ | ✓ | con permiso |
 | 10. Control de calidad | ✓ | | ✓ |
 | 11. Descargar reportes | ✓ | ✓ | ✓ |
 | 12. Configurar alertas | ✓ | parcial | parcial |
+| 13. Entregar materiales a la orden | ✓ | ✓ | |
+| 14. Recibir en bodega y despachar | ✓ | ✓ | |
+| 15. Trasladar entre plantas | ✓ | | |
 
 ---
 
@@ -312,8 +330,9 @@ npx mmdc -i src/01-casos-de-uso.mmd -o 01-casos-de-uso.png -b white -s 2 -w 1400
 |---------|-------|---------|
 | 1.0 | 2025 | Requisitos iniciales RF01–RF20 |
 | 2.0 | 2026-07-23 | Auth cookies, permisos, productos libres, reportes filtrables, diagramas UML/ER |
-| **2.1** | **2026-07-28** | Documento más claro para presentación; diagramas exportados como **imágenes PNG** visibles |
+| 2.1 | 2026-07-28 | Documento más claro para presentación; diagramas exportados como **imágenes PNG** visibles |
+| **2.2** | **2026-11-30** | Flujo oficial de producción (PR #164–#168): aprobación por Instructor con permiso, MES con materiales entregados, calidad por unidades, costo por materiales, despacho y traslados (RF21–RF25). Producción en Render (plan gratis) + Neon |
 
 ---
 
-*Fin del documento IEEE 830 — SIPITEX v2.1*
+*Fin del documento IEEE 830 — SIPITEX v2.2*

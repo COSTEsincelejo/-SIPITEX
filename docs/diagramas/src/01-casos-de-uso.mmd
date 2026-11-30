@@ -15,12 +15,14 @@ flowchart TB
     UC4(("4. Consultar stock"))
     UC5(("5. Solicitar material"))
     UC6(("6. Aprobar / rechazar"))
-    UC7(("7. Crear orden"))
-    UC8(("8. Registrar producción"))
+    UC7(("7. Crear y aprobar orden"))
+    UC8(("8. Operar etapas (MES)"))
     UC9(("9. BOM / MRP"))
     UC10(("10. Control de calidad"))
     UC11(("11. Descargar reportes"))
     UC12(("12. Configurar alertas"))
+    UC13(("13. Recibir en bodega y despachar"))
+    UC14(("14. Trasladar entre plantas"))
   end
 
   A --> UC1
@@ -37,6 +39,7 @@ flowchart TB
   B --> UC6
   A --> UC6
   A --> UC7
+  I -.->|con permiso| UC7
   I --> UC8
   A --> UC8
   A --> UC9
@@ -47,3 +50,6 @@ flowchart TB
   B --> UC11
   I --> UC11
   A --> UC12
+  B --> UC13
+  A --> UC13
+  A --> UC14

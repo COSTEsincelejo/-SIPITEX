@@ -7,6 +7,8 @@
 
 > Cifras de este informe: **medidas en la fecha indicada**. No se inventan totales ni tasas distintas.
 
+> **Actualización 2026-11-30:** después de los PR #164 a #169 (correcciones del flujo, despacho, traslados y dependencias), `dotnet test` en el Codespace con PostgreSQL da **810 / 810 pasando, 0 fallidas, 0 omitidas** (~76 s). La cobertura **no** se volvió a medir; las cifras de cobertura de abajo son del 2026-11-11.
+
 ## 1. Resumen ejecutivo
 
 | Ítem | Resultado |
@@ -70,15 +72,14 @@ Fuente del XML: atributo raíz
 
 ## 5. Vulnerabilidades NuGet
 
-Ejecutado: `dotnet list package --vulnerable --include-transitive` sobre Web e Infrastructure.  
-Detalle GHSA: [`VULNERABILIDADES.md`](VULNERABILIDADES.md).
+**Estado al 2026-11-30:** sin paquetes vulnerables en Infrastructure, Web, Tests ni DataMigration, después del PR #169. Detalle y tabla de versiones: [`VULNERABILIDADES.md`](VULNERABILIDADES.md).
 
-Hallazgos (severidades NuGet, sin CVSS inventado):
+Hallazgos del escaneo del 2026-11-11 (ya corregidos):
 
-- MailKit 4.14.1 — Moderate — GHSA-9j88-vvj5-vhgr  
-- MimeKit 4.14.0 — Moderate — GHSA-g7hc-96xr-gvvx  
-- System.Security.Cryptography.Pkcs 8.0.1 / 10.0.9 — High + Moderate  
-- System.Security.Cryptography.Xml 10.0.9 — múltiples High  
+- MailKit 4.14.1 — Moderate — GHSA-9j88-vvj5-vhgr → 4.18.2
+- MimeKit 4.14.0 — Moderate — GHSA-g7hc-96xr-gvvx → 4.18.2
+- System.Security.Cryptography.Pkcs 8.0.1 / 10.0.9 — High + Moderate → 10.0.15
+- System.Security.Cryptography.Xml 10.0.9 — múltiples High → 10.0.15
 
 ## 6. Pruebas no ejecutadas (explícito)
 
@@ -96,4 +97,5 @@ El plan funcional manual de cascada permanece en [`docs/04-Pruebas.md`](../04-Pr
 |---------|-------------|
 | `artifacts/cobertura-resumen.json` | Resumen Coverlet (misma corrida; XML completo no versionado) |
 | `artifacts/sipitex-vuln-web.txt` | Salida vulnerable — proyecto Web |
-| `artifacts/sipitex-vuln-infra.txt` | Salida vulnerable — proyecto Infrastructure |
+| `artifacts/sipitex-vuln-infra.txt` | Salida vulnerable — proyecto Infrastructure (2026-11-11) |
+| `artifacts/sipitex-vuln-2026-11-30.txt` | Salida sin vulnerables — todos los proyectos (2026-11-30) |

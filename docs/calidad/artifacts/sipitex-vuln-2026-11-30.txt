@@ -1,0 +1,6 @@
+$ dotnet list package --vulnerable --include-transitive
+# Rama main después del merge de #169 (2026-11-30, Codespace)
+The given project `Sipitex.Infrastructure` has no vulnerable packages given the current sources.
+The given project `Sipitex.Web` has no vulnerable packages given the current sources.
+The given project `Sipitex.Tests` has no vulnerable packages given the current sources.
+The given project `Sipitex.DataMigration` has no vulnerable packages given the current sources.
