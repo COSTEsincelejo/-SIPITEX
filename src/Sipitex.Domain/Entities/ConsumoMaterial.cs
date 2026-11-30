@@ -29,4 +29,8 @@ public class ConsumoMaterial
 
     // Snapshot del costo promedio ponderado del insumo al registrar el consumo. No se recalcula después.
     public decimal CostoUnitarioAlMomento { get; set; }
+
+    // C5: consumo cargado a la orden desde una solicitud de material aprobada (no sale de las líneas de entrega).
+    public int? SolicitudMaterialId { get; set; }
+    public SolicitudMaterial? SolicitudMaterial { get; set; }
 }

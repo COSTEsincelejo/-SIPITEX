@@ -691,6 +691,9 @@ namespace Sipitex.Infrastructure.Migrations
                     b.Property<int>("ResponsableUserId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SolicitudMaterialId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("FechaUtc");
@@ -704,6 +707,8 @@ namespace Sipitex.Infrastructure.Migrations
                     b.HasIndex("ProductionOrderId");
 
                     b.HasIndex("ResponsableUserId");
+
+                    b.HasIndex("SolicitudMaterialId");
 
                     b.ToTable("ConsumosMaterial");
                 });
@@ -1694,6 +1699,10 @@ namespace Sipitex.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("CostoUnitarioEntrega")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
                     b.Property<int>("MaterialId")
                         .HasColumnType("integer");
 
@@ -2398,6 +2407,11 @@ namespace Sipitex.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Sipitex.Domain.Entities.SolicitudMaterial", "SolicitudMaterial")
+                        .WithMany()
+                        .HasForeignKey("SolicitudMaterialId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("GrupoConfeccion");
 
                     b.Navigation("Material");
@@ -2407,6 +2421,8 @@ namespace Sipitex.Infrastructure.Migrations
                     b.Navigation("ProductionOrder");
 
                     b.Navigation("Responsable");
+
+                    b.Navigation("SolicitudMaterial");
                 });
 
             modelBuilder.Entity("Sipitex.Domain.Entities.DetalleSolicitudMaterial", b =>

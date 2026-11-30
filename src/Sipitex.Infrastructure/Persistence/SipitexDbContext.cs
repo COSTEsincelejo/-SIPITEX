@@ -336,6 +336,7 @@ public class SipitexDbContext : DbContext, IDataProtectionKeyContext
             e.Property(r => r.QuantityRequired).HasPrecision(18, 2);
             e.Property(r => r.QuantityDelivered).HasPrecision(18, 2);
             e.Property(r => r.QuantityReentered).HasPrecision(18, 2).HasDefaultValue(0m);
+            e.Property(r => r.CostoUnitarioEntrega).HasPrecision(18, 4);
             e.Property(r => r.Observations).HasMaxLength(500);
             e.HasOne(r => r.ProductionOrder)
                 .WithMany(o => o.MaterialRequirements)
@@ -856,6 +857,11 @@ public class SipitexDbContext : DbContext, IDataProtectionKeyContext
                 .HasForeignKey(c => c.OrderMaterialRequirementId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_ConsumosMaterial_ReqMaterialOrden");
+            e.HasOne(c => c.SolicitudMaterial)
+                .WithMany()
+                .HasForeignKey(c => c.SolicitudMaterialId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(c => c.SolicitudMaterialId);
             e.HasIndex(c => c.ProductionOrderId);
             e.HasIndex(c => c.OrderMaterialRequirementId);
             e.HasIndex(c => c.MaterialId);

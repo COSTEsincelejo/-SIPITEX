@@ -9,8 +9,8 @@
     <div>
         <h2>Costeo de prendas</h2>
         <div class="sub">
-            El costo final es solo materiales: (Σ cantidad consumida × costo unitario congelado al consumo) / volumen × volumen de la orden.
-            Mano de obra y overhead no entran en el total.
+            Costo oficial = solo materiales, al costo con el que salieron de bodega (entrega a la orden o solicitud aprobada).
+            La mano de obra se muestra aparte como referencia y no suma al costo oficial.
         </div>
     </div>
 </div>
@@ -23,8 +23,8 @@
 @if (Model.CanEditRate)
 {
     <div class="card">
-        <div class="card-title"><i class="fas fa-sliders"></i> Tarifa de hora (referencia, no entra al costeo)</div>
-        <p class="hint">Valor de referencia CMTC en COP por hora de grupo de confección. No se suma al costo final de la prenda.</p>
+        <div class="card-title"><i class="fas fa-sliders"></i> Tarifa de referencia (mano de obra)</div>
+        <p class="hint">COP por hora de grupo de confección. Se usa solo para el bloque «Referencia con mano de obra»; el costo oficial de la prenda no cambia.</p>
         <form asp-action="Tarifa" method="post" class="form-row" novalidate>
             @Html.AntiForgeryToken()
             <input type="hidden" name="orderId" value="@Model.OrderId" />
@@ -77,38 +77,92 @@ else
                 </thead>
                 <tbody>
                     <tr>
-                        <td>Volumen de la orden</td>
-                        <td>Cantidad de prendas pedidas</td>
+                        <td>Meta de la orden</td>
+                        <td>Prendas pedidas</td>
                         <td class="text-end">@Model.Costo.Volumen</td>
                     </tr>
                     <tr>
-                        <td>Costo materiales (por unidad)</td>
-                        <td>Σ (cantidad consumida × costo unitario al momento) / volumen</td>
+                        <td>Recibidas en bodega</td>
+                        <td>Producto terminado aprobado por calidad y recibido</td>
+                        <td class="text-end">@Model.Costo.UnidadesRecibidas</td>
+                    </tr>
+                    <tr>
+                        <td>Costo de materiales (orden)</td>
+                        <td>Σ cantidad consumida × costo unitario de la entrega</td>
                         @if (Model.Costo.CostoIncompleto)
                         {
                             <td class="text-end"><span class="badge badge-warning">costo incompleto</span></td>
                         }
                         else
                         {
-                            <td class="text-end">@Model.Costo.CostoMaterialesPorUnidad.ToString("0.####")</td>
+                            <td class="text-end"><strong>@Model.Costo.Total.ToString("N0")</strong></td>
                         }
                     </tr>
                     <tr>
-                        <td>Costo final (orden)</td>
-                        <td>Costo por unidad × volumen</td>
+                        <td>Costo por prenda (oficial)</td>
+                        <td>
+                            @if (Model.Costo.CostoUnitarioSobreMeta)
+                            {
+                                <span>Costo de materiales / meta <span class="badge">estimado: aún no hay unidades recibidas</span></span>
+                            }
+                            else
+                            {
+                                <span>Costo de materiales / unidades recibidas en bodega</span>
+                            }
+                        </td>
                         @if (Model.Costo.CostoIncompleto)
                         {
                             <td class="text-end"><span class="badge badge-warning">costo incompleto</span></td>
                         }
                         else
                         {
-                            <td class="text-end"><strong>@Model.Costo.Total.ToString("0.####")</strong></td>
+                            <td class="text-end"><strong>@Model.Costo.CostoMaterialesPorUnidad.ToString("N2")</strong></td>
                         }
                     </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title"><i class="fas fa-user-clock"></i> Referencia con mano de obra <span class="badge">informativo</span></div>
+        <p class="hint">No hace parte del costo oficial. Sirve para cotizar o comparar: horas de los grupos de confección de la orden × tarifa de referencia.</p>
+        <div class="table-wrap table-responsive">
+            <table>
+                <tbody>
                     <tr>
-                        <td>Mano de obra</td>
-                        <td>@Model.Costo.HorasManoObra.ToString("0.##") h × @Model.Costo.TarifaHora.ToString("0.####") / h — excluida del costo final</td>
-                        <td class="text-end">0</td>
+                        <td>Horas de grupos de confección</td>
+                        <td class="text-end">@Model.Costo.HorasManoObra.ToString("0.##") h</td>
+                    </tr>
+                    <tr>
+                        <td>Tarifa de referencia</td>
+                        <td class="text-end">
+                            @if (Model.Costo.TarifaConfigurada)
+                            {
+                                <span>@Model.Costo.TarifaHora.ToString("N0") / h</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-warning">sin tarifa</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Mano de obra estimada</td>
+                        <td class="text-end">@Model.Costo.CostoManoObraReferencia.ToString("N0")</td>
+                    </tr>
+                    <tr>
+                        <td>Costo de referencia (materiales + mano de obra)</td>
+                        <td class="text-end">
+                            @if (Model.Costo.CostoIncompleto)
+                            {
+                                <span class="badge badge-warning">costo incompleto</span>
+                            }
+                            else
+                            {
+                                <strong>@Model.Costo.TotalReferencia.ToString("N0")</strong>
+                            }
+                        </td>
                     </tr>
                 </tbody>
             </table>

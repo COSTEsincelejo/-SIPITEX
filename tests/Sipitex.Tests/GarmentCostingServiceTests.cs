@@ -73,7 +73,7 @@ public class GarmentCostingServiceTests
         Assert.False(result.CostoIncompleto);
         Assert.Equal(0, result.CostoManoObra);
         Assert.Equal(2, result.HorasManoObra);
-        Assert.Contains("costo unitario al momento", result.Formula, StringComparison.Ordinal);
+        Assert.Contains("costo unitario de la entrega", result.Formula, StringComparison.Ordinal);
         Assert.Contains("no incluida", result.Formula, StringComparison.OrdinalIgnoreCase);
         Assert.NotEqual(100, result.CostoMateriales);
         Assert.NotEqual(50, result.Total);
@@ -179,6 +179,47 @@ public class GarmentCostingServiceTests
         Assert.Equal(2, result.HorasManoObra);
         Assert.Equal(100, result.TarifaHora);
         Assert.NotEqual(24 + 200, result.Total);
+        // C14: la mano de obra se muestra solo como referencia.
+        Assert.Equal(200, result.CostoManoObraReferencia);
+        Assert.Equal(224, result.TotalReferencia);
+    }
+
+    [Fact]
+    public async Task CalcularAsync_ConUnidadesRecibidas_DivideEntreLoRecibidoNoEntreLaMeta()
+    {
+        _orders.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ProductionOrder { Id = 10, OrderNumber = "OP-10", TotalQuantity = 10, ProducedQuantity = 8 });
+        _grupos.Setup(r => r.GetByOrderIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _consumos.Setup(r => r.GetByOrderIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new ConsumoMaterial { ProductionOrderId = 10, MaterialId = 1, Cantidad = 10, CostoUnitarioAlMomento = 4 }
+            ]);
+
+        var result = await CreateSut(0).CalcularAsync(10);
+
+        Assert.Equal(40, result.Total);
+        Assert.Equal(8, result.UnidadesRecibidas);
+        Assert.False(result.CostoUnitarioSobreMeta);
+        Assert.Equal(5, result.CostoMaterialesPorUnidad);
+        Assert.Equal(0, result.CostoManoObraReferencia);
+    }
+
+    [Fact]
+    public async Task CalcularAsync_SinUnidadesRecibidas_EstimaSobreLaMeta()
+    {
+        SeedOrder(10);
+        _consumos.Setup(r => r.GetByOrderIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new ConsumoMaterial { ProductionOrderId = 10, MaterialId = 1, Cantidad = 10, CostoUnitarioAlMomento = 4 }
+            ]);
+
+        var result = await CreateSut(0).CalcularAsync(10);
+
+        Assert.True(result.CostoUnitarioSobreMeta);
+        Assert.Equal(0, result.UnidadesRecibidas);
+        Assert.Equal(4, result.CostoMaterialesPorUnidad);
     }
 
     [Fact]

@@ -542,7 +542,7 @@ public static class BuscadorCatalogo
             ["trazabilidad", "codigo de prenda", "barcode"],
             ["seguimiento de prenda", "rastreo"],
             Consultar, prioridad: 12),
-        A("Costeo de prendas", "Costo de materiales y mano de obra por prenda",
+        A("Costeo de prendas", "Costo de materiales por prenda (mano de obra solo como referencia)",
             "/Costos", "fa-coins", "Análisis", AdminInstructor,
             ["costos", "costeo", "costeo de prendas"],
             ["precio de la prenda", "costo de produccion"],
