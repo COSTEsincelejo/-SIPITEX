@@ -463,9 +463,9 @@ public class BuscadorSugerenciasService : IBuscadorSugerenciasService
         var items = new List<ItemSugerenciaDto>
         {
             new(
-                "Reingreso desde etapas",
+                "Devolver sobrantes",
                 "/PlantasInventarioOrdenes/Reingreso",
-                "Reingreso desde etapas",
+                "Devolver sobrantes",
                 "fa-rotate-left")
         };
 
@@ -477,7 +477,7 @@ public class BuscadorSugerenciasService : IBuscadorSugerenciasService
                 items.Add(new ItemSugerenciaDto(
                     "Reingreso · " + orden.Texto,
                     "/PlantasInventarioOrdenes/Reingreso?orderId=" + id,
-                    "Reingreso desde etapas",
+                    "Devolver sobrantes",
                     "fa-rotate-left"));
             }
         }

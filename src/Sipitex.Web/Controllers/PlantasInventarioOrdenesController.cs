@@ -9,7 +9,7 @@ using Sipitex.Web.Models;
 
 namespace Sipitex.Web.Controllers;
 
-// Materiales de órdenes: Encargado/Admin operan; Instructor consulta las suyas.
+// Entregar material a órdenes: Encargado/Admin operan; Instructor consulta las suyas.
 [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor},{UserRoles.EncargadoDeBodega}")]
 public class PlantasInventarioOrdenesController : Controller
 {

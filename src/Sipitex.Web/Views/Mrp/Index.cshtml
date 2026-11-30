@@ -1,7 +1,7 @@
 @model MrpIndexViewModel
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService AuthorizationService
 @{
-    ViewData["Title"] = "MRP / Materiales";
+    ViewData["Title"] = "Recetas de prendas (MRP)";
     ViewData["Breadcrumb"] = "SIPITEX / Operación / MRP";
     Layout = "_Layout";
     var puedeSimular = (await AuthorizationService.AuthorizeAsync(User, resource: null, Sipitex.Application.Authorization.AuthorizationPolicyNames.PuedeSimularMrp)).Succeeded;
@@ -10,7 +10,7 @@
 
 <div class="page-header">
     <div>
-        <h2>MRP / Materiales</h2>
+        <h2>Recetas de prendas (MRP)</h2>
         <div class="sub">ficha técnica (BOM) y simulación de requerimiento neto</div>
     </div>
     @if (puedeGestionar)

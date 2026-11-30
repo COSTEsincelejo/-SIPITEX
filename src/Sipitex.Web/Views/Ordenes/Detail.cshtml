@@ -47,7 +47,7 @@
         7 => ($"Despachar {estado.PorDespachar} prendas", "Están recibidas en bodega. Registra el cliente o destino al despacharlas.",
               "Despachar", (Url.Action("Detail", new { id = m.OrderId, tab = "resumen" }) ?? "") + "#despacho", esAdmin || esBodega),
         PasoOrden.Terminada => ("Orden terminada", "Se recibió la meta y no quedan prendas por despachar.", "", "", false),
-        _ => ("Orden cancelada", "No admite más operaciones. El sobrante de material se devuelve con Reingreso desde etapas.", "", "", false)
+        _ => ("Orden cancelada", "No admite más operaciones. El sobrante de material se devuelve con Devolver sobrantes.", "", "", false)
     };
     var esTuyo = puedeActuar && estado.LeTocaARol is not null && User.IsInRole(estado.LeTocaARol);
 }
@@ -224,7 +224,7 @@
     <div class="op-tab-panel" id="tab-materiales">
 <div class="card">
     <div class="card-title"><i class="fas fa-boxes-stacked"></i> Materiales de la orden</div>
-    <p class="hint">Insumos planificados de la orden según la receta de la prenda. La planta de inventario los entrega desde Materiales de órdenes.</p>
+    <p class="hint">Insumos planificados de la orden según la receta de la prenda. La planta de inventario los entrega desde Entregar material a órdenes.</p>
     @if (canPrepareMaterials && m.Status != OrderStatus.Finalizada)
     {
         <form asp-action="AddMaterial" method="post" class="form-row" style="align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:12px;">

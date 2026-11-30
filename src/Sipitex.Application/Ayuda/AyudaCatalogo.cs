@@ -14,11 +14,11 @@ public static class AyudaCatalogo
     [
         "Primeros pasos",
         "Órdenes de producción",
-        "MRP / Materiales",
+        "Recetas de prendas (MRP)",
         "Fichas y grupos",
         "Plantas de inventario",
         "Solicitudes de materiales",
-        "Reingreso desde etapas",
+        "Devolver sobrantes",
         "Movimientos de stock",
         "Actas y trazabilidad",
         "Costeo de prendas",
@@ -203,12 +203,12 @@ public static class AyudaCatalogo
             ["Ordenes/*"]),
 
         Tema(
-            "mrp", "MRP / Materiales", "MRP / Materiales", "fa-diagram-project",
+            "mrp", "Recetas de prendas (MRP)", "Recetas de prendas (MRP)", "fa-diagram-project",
             "Ficha técnica (BOM), materiales de un producto y simulación.",
             "La ficha técnica dice qué materiales y cuánto lleva un producto. MRP usa esa lista para calcular lo que hace falta fabricar una cantidad.",
             "Sirve para consultar materiales, simular una cantidad y, si su rol lo permite, crear o editar la ficha.",
             [
-                "Abra MRP / Materiales.",
+                "Abra Recetas de prendas (MRP).",
                 "Para consultar, escriba código, referencia o nombre (por ejemplo CAM-001 o Camisa) y pulse Consultar materiales.",
                 "En cada producto, Ver materiales abre el detalle. Editar abre la ficha si usted puede gestionarla.",
                 "Nueva ficha técnica pide Producto, notas y las líneas de material. Ese botón depende del permiso de fichas técnicas: lo tiene el administrador, el encargado de bodega y el instructor con Mrp.GestionarFichas.",
@@ -363,7 +363,7 @@ public static class AyudaCatalogo
         Tema(
             "solicitudes", "Solicitudes de materiales", "Solicitudes de materiales", "fa-truck-ramp-box",
             "Pedir insumos y resolver la cola de la planta.",
-            "Hay dos caminos. El instructor (y el administrador) arma un pedido en Solicitar insumos. La planta lo atiende en Solicitudes de materiales. Materiales de órdenes es la entrega de lo que ya pidió una orden de producción.",
+            "Hay dos caminos. El instructor (y el administrador) arma un pedido en Solicitar insumos. La planta lo atiende en Solicitudes de materiales. Entregar material a órdenes es la entrega de lo que ya pidió una orden de producción.",
             "Sirve para que el taller pida tela, hilo u otros insumos y la bodega los entregue o los rechace con un motivo.",
             [
                 "Para pedir: abra Solicitar insumos (también está en Mis solicitudes). El botón dice Solicitar insumos.",
@@ -371,7 +371,7 @@ public static class AyudaCatalogo
                 "Elija la planta de inventario destino. En cada ítem escriba Descripción del ítem y Cantidad. Agregar ítem suma otra línea; Quitar la borra. En la cola, el material se elige por nombre, código de almacén, referencia, categoría y tipo.",
                 "Las Observaciones son opcionales. Pulse Enviar a planta de inventario.",
                 "La cola de la planta está en Solicitudes de materiales. Abra el detalle y use Confirmar resolución cuando haya marcado cada ítem.",
-                "En Materiales de órdenes revise la orden y entregue las cantidades pedidas. No se entregan materiales a una orden cerrada ni a una que siga pendiente de aprobación."
+                "En Entregar material a órdenes revise la orden y entregue las cantidades pedidas. No se entregan materiales a una orden cerrada ni a una que siga pendiente de aprobación."
             ],
             [
                 "Después de enviada, la solicitud se corrige resolviéndola en la planta, no reescribiendo el pedido original.",
@@ -388,12 +388,12 @@ public static class AyudaCatalogo
             ["PlantasInventarioSolicitudes/*", "SolicitudesMaterial/*", "PlantasInventarioOrdenes/Index"]),
 
         Tema(
-            "reingreso", "Reingreso desde etapas", "Reingreso desde etapas", "fa-rotate-left",
+            "reingreso", "Devolver sobrantes", "Devolver sobrantes", "fa-rotate-left",
             "Devolver material o producto terminado desde una etapa al inventario.",
             "El material que vuelve es sobrante entregado a la orden y no consumido. El producto terminado vuelve en unidades de la etapa.",
             "Sirve para recuperar el material que sobró. Ese reingreso también se hace si la orden ya está finalizada o cancelada. El stock entra otra vez al costo promedio vigente y queda el movimiento con la orden y la etapa.",
             [
-                "Abra Reingreso desde etapas (también hay un acceso desde Materiales de órdenes).",
+                "Abra Devolver sobrantes (también hay un acceso desde Entregar material a órdenes).",
                 "Elija la Orden de producción. Si la orden no tiene etapas, el aviso pide generarlas desde el detalle de la orden.",
                 "Elija la Etapa de origen. En material esa etapa solo identifica el origen; el límite es el disponible de la orden.",
                 "En Tipo de reingreso marque Material de planta de inventario o Producto terminado (orden).",

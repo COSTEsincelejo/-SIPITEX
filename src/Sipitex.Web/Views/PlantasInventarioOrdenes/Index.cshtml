@@ -1,18 +1,18 @@
 @model PlantasInventarioOrdenesIndexViewModel
 @{
-    ViewData["Title"] = "Materiales de órdenes";
+    ViewData["Title"] = "Entregar material a órdenes";
     ViewData["Breadcrumb"] = "SIPITEX / Operación / Plantas de inventario · Órdenes";
     Layout = "_Layout";
 }
 
 <div class="page-header">
     <div>
-        <h2>Materiales de órdenes</h2>
+        <h2>Entregar material a órdenes</h2>
         <div class="sub">Revisar stock y entregar insumos asociados a órdenes de producción</div>
     </div>
     @if (Model.CanReingresar)
     {
-        <a class="ghost" asp-action="Reingreso"><i class="fas fa-rotate-left"></i> Reingreso desde etapas</a>
+        <a class="ghost" asp-action="Reingreso"><i class="fas fa-rotate-left"></i> Devolver sobrantes</a>
     }
 </div>
 

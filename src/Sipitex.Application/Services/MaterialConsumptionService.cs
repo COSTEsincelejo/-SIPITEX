@@ -19,7 +19,7 @@ public class MaterialConsumptionService : IMaterialConsumptionService
         "No se puede consumir más de lo que fue entregado para esta orden.";
 
     public const string MensajeSinEntrega =
-        "Este material no tiene una entrega registrada para esta orden. Entregue el material en Materiales de órdenes antes de registrar el consumo.";
+        "Este material no tiene una entrega registrada para esta orden. Entregue el material en Entregar material a órdenes antes de registrar el consumo.";
 
     public const string MensajeOrdenCerrada =
         "No se puede registrar consumo en una orden finalizada o cancelada.";
