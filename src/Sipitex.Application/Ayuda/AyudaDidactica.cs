@@ -38,7 +38,7 @@ public static class AyudaDidactica
             [
                 new VarianteAyuda(
                     "¿Cómo registro una ficha técnica?",
-                    "La ficha técnica es la receta del producto: qué materiales lleva y en qué cantidad. Se crea en MRP / Materiales.",
+                    "La ficha técnica es la receta del producto: qué materiales lleva y en qué cantidad. Se crea en Recetas de prendas (MRP).",
                     "Paso a paso",
                     ["ficha", "ficha tecnica", "como hacer ficha", "como se hace una ficha", "como registrar ficha", "hacer una ficha"])
             ]),

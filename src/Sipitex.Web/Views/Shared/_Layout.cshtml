@@ -54,8 +54,8 @@
     {
         Acceso("Plantas de inventario", "fa-warehouse", "PlantasInventario", "Index");
         Acceso("Solicitudes de materiales", "fa-truck-ramp-box", "PlantasInventarioSolicitudes", "Index");
-        Acceso("Materiales de órdenes", "fa-clipboard-check", "PlantasInventarioOrdenes", "Index");
-        Acceso("Reingreso desde etapas", "fa-rotate-left", "PlantasInventarioOrdenes", "Reingreso");
+        Acceso("Entregar material a órdenes", "fa-clipboard-check", "PlantasInventarioOrdenes", "Index");
+        Acceso("Devolver sobrantes", "fa-rotate-left", "PlantasInventarioOrdenes", "Reingreso");
         Acceso("Movimientos de stock", "fa-clock-rotate-left", "PlantasInventario", "Movimientos");
     }
     var accesosJson = System.Text.Json.JsonSerializer.Serialize(
@@ -91,72 +91,84 @@
             <p>Sistema Integrado de Aprendizaje Producción<br>e Inventario Textil · CMTC SENA</p>
         </div>
         <div class="sidebar-nav">
-        <nav class="nav-group">
-            <div class="nav-group-label">Operación</div>
+        @* Menú agrupado por tarea: cada rol ve solo sus grupos. Ninguna opción se quitó. *@
+        <nav class="nav-group" aria-label="Inicio">
+            <a class="@NavClass("Home")" asp-controller="Home" asp-action="Index"><i class="fas fa-list-check"></i> Mis pendientes</a>
+        </nav>
+        <nav class="nav-group" aria-label="Producción">
+            <div class="nav-group-label">Producción</div>
             <a class="@NavClass("Ordenes")" asp-controller="Ordenes" asp-action="Index"><i class="fas fa-clipboard-list"></i> Órdenes de producción</a>
-            <a class="@NavClass("Mrp")" asp-controller="Mrp" asp-action="Index"><i class="fas fa-diagram-project"></i> MRP / Materiales</a>
+            <a class="@NavClass("Mrp")" asp-controller="Mrp" asp-action="Index"><i class="fas fa-diagram-project"></i> Recetas de prendas (MRP)</a>
+            @* Fichas y calidad solo para admin e instructor *@
+            @if (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
+            {
+                <a class="@NavClass("Calidad")" asp-controller="Calidad" asp-action="Index"><i class="fas fa-clipboard-check"></i> Control de calidad</a>
+                <a class="@NavClass("Fichas")" asp-controller="Fichas" asp-action="Index"><i class="fas fa-people-group"></i> Fichas & producción</a>
+                <a class="@NavClass("GruposConfeccion")" asp-controller="GruposConfeccion" asp-action="Index"><i class="fas fa-people-group"></i> Grupos de confección</a>
+                <a class="@NavClass("Consumos")" asp-controller="Consumos" asp-action="Index"><i class="fas fa-scissors"></i> Consumo de materiales</a>
+            }
+        </nav>
+        <nav class="nav-group" aria-label="Material y bodega">
+            <div class="nav-group-label">Material y bodega</div>
+            @if (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
+            {
+                <a class="@(controller.Equals("SolicitudesMaterial", StringComparison.OrdinalIgnoreCase) && action.Equals("SolicitarInsumos", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
+                   asp-controller="SolicitudesMaterial" asp-action="SolicitarInsumos"><i class="fas fa-comment-dots"></i> Solicitar insumos</a>
+                <a class="@(controller.Equals("SolicitudesMaterial", StringComparison.OrdinalIgnoreCase) && !action.Equals("SolicitarInsumos", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
+                   asp-controller="SolicitudesMaterial" asp-action="Index"><i class="fas fa-clipboard-list"></i> Mis solicitudes</a>
+            }
             @if (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
             {
                 <a class="@(EsCatalogoPlantas() ? "nav-item active" : "nav-item")"
                    asp-controller="PlantasInventario" asp-action="Index"><i class="fas fa-warehouse"></i> Plantas de inventario</a>
+            }
+            @* Cola de solicitudes y materiales de órdenes: Admin (todo), Encargado (su planta), Instructor (sus grupos/órdenes). *@
+            @if (User.IsInRole("Administrador") || User.IsInRole("Instructor") || User.IsInRole("Encargado de bodega"))
+            {
+                <a class="@NavClass("PlantasInventarioSolicitudes")" asp-controller="PlantasInventarioSolicitudes" asp-action="Index"><i class="fas fa-truck-ramp-box"></i> Solicitudes de materiales</a>
+                <a class="@(controller.Equals("PlantasInventarioOrdenes", StringComparison.OrdinalIgnoreCase) && !action.Equals("Reingreso", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
+                   asp-controller="PlantasInventarioOrdenes" asp-action="Index"><i class="fas fa-clipboard-check"></i> Entregar material a órdenes</a>
+            }
+            @if (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
+            {
+                <a class="@(controller.Equals("PlantasInventarioOrdenes", StringComparison.OrdinalIgnoreCase) && action.Equals("Reingreso", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
+                   asp-controller="PlantasInventarioOrdenes" asp-action="Reingreso"><i class="fas fa-rotate-left"></i> Devolver sobrantes</a>
+                <a class="@(controller.Equals("PlantasInventario", StringComparison.OrdinalIgnoreCase) && action.Equals("Movimientos", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
+                   asp-controller="PlantasInventario" asp-action="Movimientos"><i class="fas fa-clock-rotate-left"></i> Movimientos de stock</a>
             }
             @if (User.IsInRole("Administrador"))
             {
                 <a class="@(controller.Equals("Inventario", StringComparison.OrdinalIgnoreCase) && action.Equals("Importar", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
                    asp-controller="Inventario" asp-action="Importar"><i class="fas fa-file-import"></i> Importar inventario</a>
             }
-            @* Cola de solicitudes y materiales de órdenes: Admin (todo), Encargado (su planta), Instructor (sus grupos/órdenes). *@
-            @if (User.IsInRole("Administrador") || User.IsInRole("Instructor") || User.IsInRole("Encargado de bodega"))
-            {
-                <a class="@NavClass("PlantasInventarioSolicitudes")" asp-controller="PlantasInventarioSolicitudes" asp-action="Index"><i class="fas fa-truck-ramp-box"></i> Solicitudes de materiales</a>
-                <a class="@NavClass("PlantasInventarioOrdenes")" asp-controller="PlantasInventarioOrdenes" asp-action="Index"><i class="fas fa-clipboard-check"></i> Materiales de órdenes</a>
-            }
-            @if (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
-            {
-                <a class="@(controller.Equals("PlantasInventarioOrdenes", StringComparison.OrdinalIgnoreCase) && action.Equals("Reingreso", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
-                   asp-controller="PlantasInventarioOrdenes" asp-action="Reingreso"><i class="fas fa-rotate-left"></i> Reingreso desde etapas</a>
-            }
-            @if (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
-            {
-                <a class="@(controller.Equals("PlantasInventario", StringComparison.OrdinalIgnoreCase) && action.Equals("Movimientos", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
-                   asp-controller="PlantasInventario" asp-action="Movimientos"><i class="fas fa-clock-rotate-left"></i> Movimientos de stock</a>
-            }
-            @* Fichas y calidad solo para admin e instructor *@
-            @if (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
-            {
-                <a class="@NavClass("Fichas")" asp-controller="Fichas" asp-action="Index"><i class="fas fa-people-group"></i> Fichas & producción</a>
-                <a class="@NavClass("SolicitudesMaterial")" asp-controller="SolicitudesMaterial" asp-action="Index"><i class="fas fa-clipboard-list"></i> Mis solicitudes</a>
-                <a class="@(controller.Equals("SolicitudesMaterial", StringComparison.OrdinalIgnoreCase) && action.Equals("SolicitarInsumos", StringComparison.OrdinalIgnoreCase) ? "nav-item active" : "nav-item")"
-                   asp-controller="SolicitudesMaterial" asp-action="SolicitarInsumos"><i class="fas fa-comment-dots"></i> Solicitar insumos</a>
-                <a class="@NavClass("Calidad")" asp-controller="Calidad" asp-action="Index"><i class="fas fa-clipboard-check"></i> Control de calidad</a>
-                <a class="@NavClass("GruposConfeccion")" asp-controller="GruposConfeccion" asp-action="Index"><i class="fas fa-people-group"></i> Grupos de confección</a>
-                <a class="@NavClass("Consumos")" asp-controller="Consumos" asp-action="Index"><i class="fas fa-scissors"></i> Consumo de materiales</a>
-            }
-            @if (User.IsInRole("Administrador") || User.IsInRole("Instructor") || User.IsInRole("Encargado de bodega"))
-            {
+        </nav>
+        @if (User.IsInRole("Administrador") || User.IsInRole("Instructor") || User.IsInRole("Encargado de bodega"))
+        {
+            <nav class="nav-group" aria-label="Registros">
+                <div class="nav-group-label">Registros</div>
                 <a class="@NavClass("Actas")" asp-controller="Actas" asp-action="Index"><i class="fas fa-file-signature"></i> Actas de ingreso/egreso</a>
                 <a class="@NavClass("Trazabilidad")" asp-controller="Trazabilidad" asp-action="Index"><i class="fas fa-barcode"></i> Trazabilidad</a>
-            }
-        </nav>
-        <nav class="nav-group">
-            <div class="nav-group-label">Análisis</div>
+            </nav>
+        }
+        <nav class="nav-group" aria-label="Resultados">
+            <div class="nav-group-label">Resultados</div>
             @if (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
             {
                 <a class="@NavClass("Costos")" asp-controller="Costos" asp-action="Index"><i class="fas fa-coins"></i> Costeo de prendas</a>
             }
             <a class="@NavClass("Estadisticas")" asp-controller="Estadisticas" asp-action="Index"><i class="fas fa-chart-line"></i> Estadísticas</a>
             <a class="@NavClass("Reportes")" asp-controller="Reportes" asp-action="Index"><i class="fas fa-file-export"></i> Reportes</a>
-            <a class="@NavClass("Alertas")" asp-controller="Alertas" asp-action="Index"><i class="fas fa-bell"></i> Alertas</a>
-            @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Administrador"))
-            {
-                <a class="@NavClass("Auditoria")" asp-controller="Auditoria" asp-action="Index"><i class="fas fa-clipboard-list"></i> Auditoría</a>
-            }
+        </nav>
+        <nav class="nav-group" aria-label="Cuenta y administración">
+            <div class="nav-group-label">@(User.IsInRole("Administrador") ? "Administración y cuenta" : "Mi cuenta")</div>
             @* Gestión de usuarios solo admin *@
             @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Administrador"))
             {
                 <a class="@(IsAccountAction("Users", "CreateUser", "EditUser") ? "nav-item active" : "nav-item")"
-                   asp-controller="Account" asp-action="Users"><i class="fas fa-users-gear"></i> Usuarios</a>
+                   asp-controller="Account" asp-action="Users"><i class="fas fa-users-gear"></i> Usuarios y permisos</a>
+                <a class="@NavClass("Auditoria")" asp-controller="Auditoria" asp-action="Index"><i class="fas fa-clipboard-list"></i> Auditoría</a>
             }
+            <a class="@NavClass("Alertas")" asp-controller="Alertas" asp-action="Index"><i class="fas fa-bell"></i> Alertas</a>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <a class="@(IsAccountAction("Profile") ? "nav-item active" : "nav-item")"

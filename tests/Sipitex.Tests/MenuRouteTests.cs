@@ -55,6 +55,34 @@ public class MenuRouteTests
     }
 
     [Fact]
+    public void Layout_MenuAgrupadoPorTarea_ConservaTodosLosDestinos()
+    {
+        var layout = File.ReadAllText(FindRepoFile(Path.Combine("src", "Sipitex.Web", "Views", "Shared", "_Layout.cshtml")));
+
+        foreach (var grupo in new[] { "Producción", "Material y bodega", "Registros", "Resultados" })
+            Assert.Contains($"<div class=\"nav-group-label\">{grupo}</div>", layout, StringComparison.Ordinal);
+        Assert.Contains("Mis pendientes", layout, StringComparison.Ordinal);
+        Assert.Contains("Recetas de prendas (MRP)", layout, StringComparison.Ordinal);
+        Assert.Contains("Entregar material a órdenes", layout, StringComparison.Ordinal);
+        Assert.Contains("Devolver sobrantes", layout, StringComparison.Ordinal);
+
+        // Ningún módulo desaparece del menú al reagruparlo.
+        foreach (var destino in new[]
+                 {
+                     "asp-controller=\"Ordenes\"", "asp-controller=\"Mrp\"", "asp-controller=\"Calidad\"",
+                     "asp-controller=\"Fichas\"", "asp-controller=\"GruposConfeccion\"", "asp-controller=\"Consumos\"",
+                     "asp-action=\"SolicitarInsumos\"", "asp-controller=\"SolicitudesMaterial\" asp-action=\"Index\"",
+                     "asp-controller=\"PlantasInventario\" asp-action=\"Index\"", "asp-controller=\"PlantasInventarioSolicitudes\"",
+                     "asp-controller=\"PlantasInventarioOrdenes\" asp-action=\"Index\"", "asp-action=\"Reingreso\"",
+                     "asp-action=\"Movimientos\"", "asp-action=\"Importar\"", "asp-controller=\"Actas\"",
+                     "asp-controller=\"Trazabilidad\"", "asp-controller=\"Costos\"", "asp-controller=\"Estadisticas\"",
+                     "asp-controller=\"Reportes\"", "asp-controller=\"Alertas\"", "asp-controller=\"Auditoria\"",
+                     "asp-action=\"Users\"", "asp-action=\"Profile\"", "asp-controller=\"Ayuda\""
+                 })
+            Assert.Contains(destino, layout, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SiteJs_SearchUrlsUsePluralPlantasInventarioControllers()
     {
         var js = File.ReadAllText(FindRepoFile(Path.Combine("src", "Sipitex.Web", "wwwroot", "js", "buscador-global.js")));

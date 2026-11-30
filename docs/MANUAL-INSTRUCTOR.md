@@ -56,6 +56,6 @@ Puede ver y crear **Actas de ingreso/egreso** y consultar **Trazabilidad** de la
 - No abre **Plantas de inventario** (consulta de stock consolidado). Los materiales se ven por MRP, solicitudes y materiales de órdenes.
 - No aprueba solicitudes de material salvo que el administrador le asigne el permiso `Solicitudes.Aprobar`.
 - No aprueba órdenes de producción salvo que el administrador le asigne el permiso `Ordenes.Aprobar`. Con ese permiso, el botón **Aprobar** aparece en las órdenes pendientes.
-- No ve **Reingreso desde etapas** ni **Movimientos de stock**.
+- No ve **Devolver sobrantes** ni **Movimientos de stock**.
 - No importa Excel ni administra usuarios ni plantas.
 - No elimina BOM.
