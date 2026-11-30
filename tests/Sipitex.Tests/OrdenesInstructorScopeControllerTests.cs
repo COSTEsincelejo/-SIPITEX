@@ -129,17 +129,13 @@ public class OrdenesInstructorScopeControllerTests
     }
 
     [Fact]
-    public async Task AddProduction_Instructor_ForeignOrder_ReturnsForbid()
+    public void AddProduction_YaNoExiste_ElAvanceEsPorMes()
     {
-        _orders.Setup(s => s.CanAccessOrderAsync(99, 10, UserRoles.Instructor, "Laura", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        var controller = CreateController(Principal(10, UserRoles.Instructor, "Laura"));
-        var result = await controller.AddProduction(99, units: 5, CancellationToken.None);
-
-        Assert.IsType<ForbidResult>(result);
-        _orders.Verify(s => s.RegisterProductionAsync(
-            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        // C1: «+ uds» se retiró; la orden avanza solo cuando la bodega recibe producto terminado.
+        var existe = typeof(OrdenesController)
+            .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+            .Any(m => m.Name == "AddProduction");
+        Assert.False(existe);
     }
 
     [Fact]

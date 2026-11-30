@@ -119,12 +119,7 @@
                                  && order.Status is not (OrderStatus.Finalizada or OrderStatus.Cancelada)
                                  && order.CanRegisterProduction)
                         {
-                            <form asp-action="AddProduction" method="post" class="row-actions">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="id" value="@order.Id" />
-                                <input type="number" name="units" min="1" step="1" value="1" placeholder="uds" style="width:72px" required aria-label="Unidades a registrar" />
-                                <button type="submit" class="small ghost">+ uds</button>
-                            </form>
+                            <a asp-action="Detail" asp-route-id="@order.Id" class="small ghost">Operar en MES</a>
                         }
                         else if (order.Status == OrderStatus.Cancelada)
                         {

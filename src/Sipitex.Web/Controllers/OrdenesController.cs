@@ -253,22 +253,6 @@ public class OrdenesController : Controller
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddProduction(int id, int units, CancellationToken cancellationToken)
-    {
-        var (userId, role, name) = GetActor();
-        if (!await _orderService.CanAccessOrderAsync(
-                id, userId > 0 ? userId : null, role, name, cancellationToken))
-            return Forbid();
-
-        var result = await _orderService.RegisterProductionAsync(id, units, userId, cancellationToken);
-        TempData["Message"] = result.Message ?? (result.Success ? "Producción registrada." : "Error en producción.");
-        TempData["IsSuccess"] = result.Success;
-        return RedirectToAction(nameof(Index));
-    }
-
-    [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddMaterial([Bind(Prefix = "AddMaterial")] AddOrderMaterialForm form, CancellationToken cancellationToken)
     {
         var (userId, role, _) = GetActor();
@@ -423,7 +407,8 @@ public class OrdenesController : Controller
         return RedirectToAction(nameof(Detail), new { id = orderId });
     }
 
-    [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
+    // C2: la bodega recibe el producto terminado desde la última etapa.
+    [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.EncargadoDeBodega}")]
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> PartialInventoryIn(int orderId, int stageId, int quantity, string? observations, CancellationToken cancellationToken)
     {

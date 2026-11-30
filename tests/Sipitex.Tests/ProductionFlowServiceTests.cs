@@ -96,7 +96,7 @@ public class ProductionFlowServiceTests
     {
         var stage = new ProductionOrderStage
         {
-            Id = 5, ProductionOrderId = 2, Name = "Confección", SortOrder = 3,
+            Id = 5, ProductionOrderId = 2, Name = "Terminado", SortOrder = 5,
             QuantityReceived = 40, QuantitySent = 0, QuantityWithdrawn = 0
         };
         var order = new ProductionOrder
@@ -105,6 +105,7 @@ public class ProductionFlowServiceTests
         };
 
         _flow.Setup(f => f.GetStageByIdAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync(stage);
+        _flow.Setup(f => f.GetStagesByOrderAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync([stage]);
         _orders.Setup(o => o.GetByIdAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(order);
         _flow.Setup(f => f.GetFinishedGoodAsync("Camisa", It.IsAny<CancellationToken>()))
             .ReturnsAsync((FinishedGoodStock?)null);

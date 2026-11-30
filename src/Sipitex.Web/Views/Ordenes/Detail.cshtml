@@ -9,6 +9,9 @@
     var canOperateMes = canOperateProduction
                         && (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
                         && m.Status == OrderStatus.EnProceso;
+    var ultimaEtapaId = m.Stages.OrderBy(x => x.SortOrder).Select(x => (int?)x.Id).LastOrDefault();
+    var puedeRecibirTerminado = (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
+                                && m.Status == OrderStatus.EnProceso;
     var canPrepareMaterials = Model.CanManageMaterials
                               && (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
                               && m.Status is not (OrderStatus.Cancelada or OrderStatus.Finalizada);
@@ -219,13 +222,6 @@
                                     <input type="number" name="quantity" min="1" value="1" style="width:64px" aria-label="Enviar" />
                                     <button class="small ghost">Enviar →</button>
                                 </form>
-                                <form asp-action="PartialInventoryIn" method="post" class="row-actions">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="orderId" value="@m.OrderId" />
-                                    <input type="hidden" name="stageId" value="@s.Id" />
-                                    <input type="number" name="quantity" min="1" value="1" style="width:64px" aria-label="Inventario" />
-                                    <button class="small primary">+ Inventario</button>
-                                </form>
                                 <form asp-action="PartialWithdraw" method="post" class="row-actions">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="stageId" value="@s.Id" />
@@ -235,6 +231,16 @@
                                     <button class="small ghost">Retirar</button>
                                 </form>
                             </div>
+                        }
+                        @if (puedeRecibirTerminado && s.Id == ultimaEtapaId && s.QuantityAvailable > 0)
+                        {
+                            <form asp-action="PartialInventoryIn" method="post" class="row-actions" style="margin-top:6px;justify-content:flex-start;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="orderId" value="@m.OrderId" />
+                                <input type="hidden" name="stageId" value="@s.Id" />
+                                <input type="number" name="quantity" min="1" max="@s.QuantityAvailable" value="@s.QuantityAvailable" style="width:64px" aria-label="Unidades a recibir" />
+                                <button class="small primary"><i class="fas fa-warehouse"></i> Recibir en bodega</button>
+                            </form>
                         }
                     </td>
                 </tr>

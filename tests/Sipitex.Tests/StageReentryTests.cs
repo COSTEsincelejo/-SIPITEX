@@ -134,7 +134,7 @@ public class StageReentryTests
     [Fact]
     public async Task RegisterStageReentry_ProductoTerminado_UsesFinishedGoodPathWithoutStockMovement()
     {
-        var stage = CreateStage(3, "Confección", 2, available: 40);
+        var stage = CreateStage(3, "Terminado", 2, available: 40);
         var order = new ProductionOrder
         {
             Id = 2,
@@ -145,6 +145,7 @@ public class StageReentryTests
         };
 
         _flow.Setup(f => f.GetStageByIdAsync(3, It.IsAny<CancellationToken>())).ReturnsAsync(stage);
+        _flow.Setup(f => f.GetStagesByOrderAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync([stage]);
         _orders.Setup(o => o.GetByIdAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(order);
         _flow.Setup(f => f.GetFinishedGoodAsync("Camisa", It.IsAny<CancellationToken>()))
             .ReturnsAsync((FinishedGoodStock?)null);
@@ -208,12 +209,13 @@ public class StageReentryTests
     [Fact]
     public async Task PartialInventoryIn_Admin_StillWorksUnchanged()
     {
-        var stage = CreateStage(5, "Confección", 2, available: 40);
+        var stage = CreateStage(5, "Terminado", 2, available: 40);
         var order = new ProductionOrder
         {
             Id = 2, ProductName = "Camisa", TotalQuantity = 100, ProducedQuantity = 10, Status = OrderStatus.EnProceso
         };
         _flow.Setup(f => f.GetStageByIdAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync(stage);
+        _flow.Setup(f => f.GetStagesByOrderAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync([stage]);
         _orders.Setup(o => o.GetByIdAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(order);
         _flow.Setup(f => f.GetFinishedGoodAsync("Camisa", It.IsAny<CancellationToken>()))
             .ReturnsAsync((FinishedGoodStock?)null);
