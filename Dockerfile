@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS build
 WORKDIR /src
 COPY Sipitex.slnx ./
 COPY src/Sipitex.Domain/Sipitex.Domain.csproj src/Sipitex.Domain/
@@ -11,7 +11,7 @@ ARG RENDER_GIT_COMMIT=
 ENV RENDER_GIT_COMMIT=${RENDER_GIT_COMMIT}
 RUN dotnet publish src/Sipitex.Web/Sipitex.Web.csproj -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.9 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS final
 WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
