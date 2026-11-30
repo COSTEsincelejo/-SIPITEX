@@ -13,6 +13,8 @@ public static class AuthorizationPolicyNames
     public const string PuedeGestionarFichasTecnicas = "PuedeGestionarFichasTecnicas";
     // Quién puede crear órdenes de producción
     public const string PuedeCrearOrdenes = "PuedeCrearOrdenes";
+    // Quién puede aprobar órdenes pendientes
+    public const string PuedeAprobarOrdenes = "PuedeAprobarOrdenes";
     // Quién puede configurar alertas por correo
     public const string PuedeConfigurarAlertas = "PuedeConfigurarAlertas";
     // Quién puede consultar el módulo de Inventario general (stock completo)

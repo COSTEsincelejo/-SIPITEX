@@ -37,6 +37,11 @@ public static class PermissionRules
         user.IsInRole(UserRoles.Administrador)
         || (user.IsInRole(UserRoles.Instructor) && HasPermission(user, ExtendedPermissions.OrdenesCrear));
 
+    // Aprobar órdenes (Pendiente → EnProceso): Admin o Instructor con Ordenes.Aprobar. EncargadoDeBodega no aprueba.
+    public static bool PuedeAprobarOrdenes(ClaimsPrincipal user) =>
+        user.IsInRole(UserRoles.Administrador)
+        || (user.IsInRole(UserRoles.Instructor) && HasPermission(user, ExtendedPermissions.OrdenesAprobar));
+
     // Alertas: admin o cualquier rol con claim AlertasConfigurar
     public static bool PuedeConfigurarAlertas(ClaimsPrincipal user) =>
         user.IsInRole(UserRoles.Administrador)

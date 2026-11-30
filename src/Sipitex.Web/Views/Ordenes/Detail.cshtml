@@ -24,7 +24,7 @@
         </div>
     </div>
     <div class="row-actions">
-        @if (User.IsInRole("Administrador") && m.Status == OrderStatus.Pendiente)
+        @if (Sipitex.Application.Authorization.PermissionRules.PuedeAprobarOrdenes(User) && m.Status == OrderStatus.Pendiente)
         {
             <form asp-action="Approve" method="post" data-confirm="¿Aprobar esta orden e iniciar producción/MES?">
                 @Html.AntiForgeryToken()
@@ -59,6 +59,11 @@
         <div><span class="field-label">Fecha límite</span><br />@m.Deadline.ToString("yyyy-MM-dd")</div>
         <div><span class="field-label">Inventario terminado</span><br /><strong>@m.FinishedGoodStock.ToString("0.##")</strong> uds</div>
     </div>
+    @if (m.Status == OrderStatus.EnProceso
+         && m.MaterialsStatus is not (OrderMaterialsStatus.NoAplica or OrderMaterialsStatus.ListaParaProduccion))
+    {
+        <p class="hint" style="margin-top:10px;"><i class="fas fa-box-open"></i> La producción y el MES se habilitan cuando la bodega entregue todos los materiales de la orden.</p>
+    }
     <div style="margin-top:14px;">
         <div class="field-label">Avance combinado (flujo @m.FlowProgressPercent% · cantidad @m.QtyProgressPercent%)</div>
         <div class="progress-track" style="height:10px;margin-top:6px;">

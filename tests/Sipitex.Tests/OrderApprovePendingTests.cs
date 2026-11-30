@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Moq;
+using Sipitex.Application.Authorization;
 using Sipitex.Application.DTOs;
 using Sipitex.Application.Interfaces;
 using Sipitex.Application.Interfaces.Repositories;
@@ -93,6 +94,22 @@ public class OrderApprovePendingTests
             TotalQuantity = 10
         };
         _orders.Setup(r => r.GetByIdAsync(4, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        _snapshots.Setup(r => r.GetByOrderIdAsync(4, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new ProductionOrderBomSnapshot
+                {
+                    ProductionOrderId = 4,
+                    MaterialId = 1,
+                    MaterialCode = "mat1",
+                    MaterialName = "Tela",
+                    QuantityPerUnit = 1.6m,
+                    Unit = MaterialUnit.Metros
+                }
+            ]);
+        var lineas = new List<ProductionOrderMaterialRequirement>();
+        _requirements.Setup(r => r.AddAsync(It.IsAny<ProductionOrderMaterialRequirement>(), It.IsAny<CancellationToken>()))
+            .Callback<ProductionOrderMaterialRequirement, CancellationToken>((l, _) => lineas.Add(l))
+            .Returns(Task.CompletedTask);
         List<OrderChangeLog>? logs = null;
         _changeLogs.Setup(c => c.AddRangeAsync(It.IsAny<IEnumerable<OrderChangeLog>>(), It.IsAny<CancellationToken>()))
             .Callback<IEnumerable<OrderChangeLog>, CancellationToken>((rows, _) => logs = rows.ToList())
@@ -102,11 +119,69 @@ public class OrderApprovePendingTests
 
         Assert.True(result.Success);
         Assert.Equal(OrderStatus.EnProceso, order.Status);
+        Assert.Equal(OrderMaterialsStatus.PendienteRevisionPlantaInventario, order.MaterialsStatus);
+        var linea = Assert.Single(lineas);
+        Assert.Equal(1, linea.MaterialId);
+        Assert.Equal(16m, linea.QuantityRequired);
+        Assert.Equal(MaterialUnit.Metros, linea.Unit);
         Assert.NotNull(logs);
         Assert.Single(logs!);
         Assert.Equal(nameof(ProductionOrder.Status), logs![0].Campo);
         Assert.Equal(nameof(OrderStatus.Pendiente), logs[0].ValorAnterior);
         Assert.Equal(nameof(OrderStatus.EnProceso), logs[0].ValorNuevo);
+    }
+
+    [Fact]
+    public async Task ApproveOrderAsync_SinMaterialesEnReceta_Falla()
+    {
+        var order = new ProductionOrder
+        {
+            Id = 5,
+            OrderNumber = "OP-105",
+            ProductName = "Camisa",
+            Status = OrderStatus.Pendiente,
+            TotalQuantity = 10
+        };
+        _orders.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        _snapshots.Setup(r => r.GetByOrderIdAsync(5, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        var result = await CreateOrderSut().ApproveOrderAsync(5, actorUserId: 1);
+
+        Assert.False(result.Success);
+        Assert.Equal(OrderStatus.Pendiente, order.Status);
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ApproveOrderAsync_NoDuplicaMaterialesYaAsociados()
+    {
+        var order = new ProductionOrder
+        {
+            Id = 6,
+            OrderNumber = "OP-106",
+            ProductName = "Camisa",
+            Status = OrderStatus.Pendiente,
+            TotalQuantity = 10
+        };
+        _orders.Setup(r => r.GetByIdAsync(6, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        _snapshots.Setup(r => r.GetByOrderIdAsync(6, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new ProductionOrderBomSnapshot { ProductionOrderId = 6, MaterialId = 1, QuantityPerUnit = 1m, Unit = MaterialUnit.Metros }
+            ]);
+        var sut = CreateOrderSut();
+        _requirements.Setup(r => r.GetByOrderIdAsync(6, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new ProductionOrderMaterialRequirement { Id = 9, ProductionOrderId = 6, MaterialId = 1, QuantityRequired = 12m }
+            ]);
+
+        var result = await sut.ApproveOrderAsync(6, actorUserId: 1);
+
+        Assert.True(result.Success);
+        Assert.Equal(OrderStatus.EnProceso, order.Status);
+        Assert.Equal(OrderMaterialsStatus.PendienteRevisionPlantaInventario, order.MaterialsStatus);
+        _requirements.Verify(
+            r => r.AddAsync(It.IsAny<ProductionOrderMaterialRequirement>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -122,14 +197,15 @@ public class OrderApprovePendingTests
     }
 
     [Fact]
-    public void OrdenesController_Approve_IsAdministradorOnly()
+    public void OrdenesController_Approve_RequiresPuedeAprobarOrdenesPolicy()
     {
         var method = typeof(OrdenesController)
             .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Single(m => m.Name == nameof(OrdenesController.Approve));
         var attr = method.GetCustomAttribute<AuthorizeAttribute>();
         Assert.NotNull(attr);
-        Assert.Equal(UserRoles.Administrador, attr!.Roles);
+        Assert.Equal(AuthorizationPolicyNames.PuedeAprobarOrdenes, attr!.Policy);
+        Assert.True(string.IsNullOrEmpty(attr.Roles));
     }
 
     [Fact]

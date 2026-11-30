@@ -8,6 +8,7 @@
     var productosJson = System.Text.Json.JsonSerializer.Serialize(
         Model.Productos.Select(p => new { nombre = p.Nombre, codigo = p.Codigo, materiales = p.Materiales }));
     var crearFicha = User.IsInRole("Administrador");
+    var puedeAprobar = Sipitex.Application.Authorization.PermissionRules.PuedeAprobarOrdenes(User);
 }
 
 <div class="page-header">
@@ -105,7 +106,7 @@
                         @if (order.Status == OrderStatus.Pendiente)
                         {
                             <span class="hint">Pendiente aprobación</span>
-                            @if (User.IsInRole("Administrador"))
+                            @if (puedeAprobar)
                             {
                                 <form asp-action="Approve" method="post" class="row-actions" style="margin-top:4px;">
                                     @Html.AntiForgeryToken()
