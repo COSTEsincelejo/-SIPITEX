@@ -93,8 +93,8 @@ Estas reglas quedaron implementadas y probadas en los PR #164 a #168 (noviembre 
 2. **Aprobar orden** — Administrador, o Instructor con `Ordenes.Aprobar` (y acceso a esa orden). Al aprobar se crean las líneas de material desde la receta del producto. Si la receta está vacía, no se aprueba. El Encargado de bodega no aprueba.
 3. **Entregar materiales** — la bodega entrega las líneas de la orden. El costo de entrega queda guardado en la línea.
 4. **Producir en el MES** — las etapas no se pueden operar hasta que los materiales estén entregados. El avance de la orden **solo** se mueve en el MES; registrar una sesión de ficha no avanza la orden.
-5. **Control de calidad** — un solo dictamen por unidades: *Aprobada* pasa a la siguiente etapa, *Reproceso* vuelve a Confección, *Rechazada* es merma.
-6. **Recibir en bodega** — el Encargado de bodega o el Administrador recibe el producto terminado, y solo desde la última etapa.
+5. **Control de calidad** — un solo dictamen por unidades: *Aprobada* pasa a la siguiente etapa, *Reproceso* vuelve a Confección, *Rechazada* es merma y se descuenta de la meta (igual que una unidad retirada con motivo).
+6. **Recibir en bodega** — el Encargado de bodega o el Administrador recibe el producto terminado, y solo desde la última etapa. La orden pasa sola a *Finalizada* cuando lo recibido llega a la **meta efectiva** = cantidad total − merma − retiros. Si la última unidad pendiente sale rechazada, la orden se finaliza en ese momento.
 7. **Despachar** — el Encargado de bodega o el Administrador despacha prendas recibidas, sin superar lo que hay en bodega sin despachar.
 
 **Costo oficial de la prenda:** solo materiales, valorados al costo de entrega (o al de la solicitud cargada a la orden). Costo por prenda = materiales ÷ unidades recibidas; mientras no haya recibidas se muestra un estimado sobre la meta. La mano de obra (tarifa × horas) se muestra como **referencia** y no suma al costo oficial.

@@ -38,7 +38,7 @@ SIPITEX para el rol Instructor. Trabaja con las órdenes, fichas y calidad de su
 4. Hay un solo **dictamen** por inspección:
     - **Aprobada**: esas unidades pasan a **Terminado**, donde la bodega las recibe.
     - **Reproceso**: solo esas unidades vuelven a **Confección**. Exige motivo y responsable.
-    - **Rechazada**: esas unidades salen como merma y no cuentan para la meta.
+    - **Rechazada**: esas unidades salen como merma y se descuentan de la meta. La orden se cierra cuando la bodega recibe lo que queda (por ejemplo, 19 de 20 si se rechazó 1).
 5. No se pueden inspeccionar más unidades de las que hay en la etapa de calidad. Las unidades no salen de calidad con «Enviar →»; solo con una inspección.
 
 ## Actas y trazabilidad
