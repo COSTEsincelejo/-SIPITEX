@@ -151,7 +151,7 @@ public class OrdenesController : Controller
         return RedirectToAction(result.Success ? nameof(Detail) : nameof(Edit), new { id = form.OrderId });
     }
 
-    [Authorize(Roles = UserRoles.Administrador)]
+    [Authorize(Policy = AuthorizationPolicyNames.PuedeAprobarOrdenes)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
@@ -162,6 +162,11 @@ public class OrdenesController : Controller
             TempData["IsSuccess"] = false;
             return RedirectToAction(nameof(Detail), new { id });
         }
+
+        // Un Instructor con Ordenes.Aprobar solo aprueba órdenes de su alcance (las que puede ver).
+        var (_, role, name) = GetActor();
+        if (!await _orderService.CanAccessOrderAsync(id, actorId, role, name, cancellationToken))
+            return Forbid();
 
         var result = await _orderService.ApproveOrderAsync(id, actorId, cancellationToken);
         if (result.Success)

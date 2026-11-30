@@ -249,7 +249,9 @@ public class ProductionOrderService : IProductionOrderService
         return ServiceResult.Ok($"Orden {orderNumber} creada (pendiente de aprobación).");
     }
 
-    // Administrador: Pendiente → EnProceso (sin pasos adicionales sobre MES/materiales)
+    // Administrador o Instructor con Ordenes.Aprobar: Pendiente → EnProceso.
+    // Al aprobar, la receta congelada × cantidad pasa a ser la lista de materiales que la bodega debe entregar.
+    // Ya no hay órdenes nuevas sin materiales (modo libre): sin entrega completa no hay producción ni MES.
     public async Task<ServiceResult> ApproveOrderAsync(
         int orderId,
         int actorUserId,
@@ -267,6 +269,15 @@ public class ProductionOrderService : IProductionOrderService
                 order.Status == OrderStatus.EnProceso
                     ? "La orden ya está aprobada y en proceso."
                     : $"No se puede aprobar una orden en estado {order.Status}.");
+
+        var lineasCreadas = await CrearLineasDeMaterialDesdeRecetaAsync(order, cancellationToken);
+        var lineasExistentes = await _requirementRepository.GetByOrderIdAsync(order.Id, cancellationToken);
+        if (lineasCreadas == 0 && lineasExistentes.Count == 0)
+            return ServiceResult.Fail(
+                "La orden no tiene materiales en su ficha técnica. Complete la receta antes de aprobarla.");
+
+        if (lineasCreadas > 0 || order.MaterialsStatus == OrderMaterialsStatus.NoAplica)
+            order.MaterialsStatus = OrderMaterialsStatus.PendienteRevisionPlantaInventario;
 
         var previous = order.Status.ToString();
         order.Status = OrderStatus.EnProceso;
@@ -293,7 +304,56 @@ public class ProductionOrderService : IProductionOrderService
             previous,
             OrderStatus.EnProceso,
             actorUserId);
-        return ServiceResult.Ok($"Orden {order.OrderNumber} aprobada. Ya puede iniciar producción y MES.");
+        return ServiceResult.Ok(
+            $"Orden {order.OrderNumber} aprobada. La bodega debe entregar los materiales antes de iniciar producción.");
+    }
+
+    // Crea una línea de entrega por cada material de la receta que todavía no esté en la orden.
+    // Usa el snapshot BOM de la orden; si no existe (órdenes antiguas), la ficha técnica vigente.
+    // No guarda: el llamador confirma todo en un solo SaveChanges.
+    private async Task<int> CrearLineasDeMaterialDesdeRecetaAsync(
+        ProductionOrder order,
+        CancellationToken cancellationToken)
+    {
+        var receta = new List<(int MaterialId, decimal QuantityPerUnit, MaterialUnit Unit)>();
+        var snapshots = await _snapshotRepository.GetByOrderIdAsync(order.Id, cancellationToken) ?? [];
+        if (snapshots.Count > 0)
+        {
+            receta.AddRange(snapshots.Select(s => (s.MaterialId, s.QuantityPerUnit, s.Unit)));
+        }
+        else
+        {
+            var product = await _bomRepository.GetProductByNameAsync(order.ProductName, cancellationToken);
+            if (product is not null)
+                receta.AddRange(product.Items.Select(i => (i.MaterialId, i.QuantityPerUnit, i.Unit)));
+        }
+
+        var existentes = await _requirementRepository.GetByOrderIdAsync(order.Id, cancellationToken) ?? [];
+        var yaEnOrden = existentes.Select(e => e.MaterialId).ToHashSet();
+        var creadas = 0;
+
+        foreach (var item in receta)
+        {
+            if (!yaEnOrden.Add(item.MaterialId))
+                continue;
+
+            var requerido = item.QuantityPerUnit * order.TotalQuantity;
+            if (requerido <= 0)
+                continue;
+
+            await _requirementRepository.AddAsync(new ProductionOrderMaterialRequirement
+            {
+                ProductionOrderId = order.Id,
+                MaterialId = item.MaterialId,
+                QuantityRequired = requerido,
+                QuantityDelivered = 0,
+                Unit = item.Unit,
+                Observations = "Creado al aprobar la orden (receta de la ficha técnica)"
+            }, cancellationToken);
+            creadas++;
+        }
+
+        return creadas;
     }
 
     // Gap #2: editar campos de Create; un OrderChangeLog por campo modificado

@@ -183,7 +183,7 @@ public static class AyudaCatalogo
                 "Indique la Fecha límite.",
                 "Pulse Generar orden + MRP. El botón solo aparece para el administrador, o para un instructor que tenga el permiso Ordenes.Crear.",
                 "La tabla muestra el número de orden, el avance y el estado de materiales. El enlace Ver detalle / flujo abre las etapas.",
-                "Si el estado es Pendiente, el administrador puede pulsar Aprobar. Mientras no se apruebe, no se entregan materiales ni se registra producción.",
+                "Si el estado es Pendiente, el administrador (o un instructor con el permiso Aprobar órdenes) puede pulsar Aprobar. Mientras no se apruebe, no se entregan materiales ni se registra producción.",
                 "Cuando la planta ya entregó materiales, registre unidades producidas con el campo de unidades y el botón + uds."
             ],
             [
@@ -536,7 +536,7 @@ public static class AyudaCatalogo
                 "Escriba Nombre, Correo y Contraseña temporal.",
                 "En Rol elija Administrador, Instructor o Encargado de bodega.",
                 "Si el rol es Instructor, puede asignar una Ficha. Si es Encargado de bodega, el bloque Plantas de inventario asignadas es obligatorio: marque al menos una (Ctrl o Cmd para varias). Sin planta no verá la cola de solicitudes.",
-                "Los permisos extendidos son opcionales: Registrar materiales, Aprobar solicitudes, Simular MRP, Crear o editar ficha técnica, Crear órdenes de producción y Configurar alertas.",
+                "Los permisos extendidos son opcionales: Registrar materiales, Aprobar solicitudes, Simular MRP, Crear o editar ficha técnica, Crear órdenes de producción, Aprobar órdenes de producción y Configurar alertas.",
                 "Pulse Guardar. La persona recibe un código de 6 dígitos y no entra hasta confirmar el correo.",
                 "En el listado, Editar abre la misma ficha. Desactivar deja la cuenta inactiva. Activar la devuelve."
             ],

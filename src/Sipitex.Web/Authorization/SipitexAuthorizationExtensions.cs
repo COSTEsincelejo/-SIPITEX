@@ -29,6 +29,8 @@ public static class SipitexAuthorizationExtensions
         // Quién puede crear órdenes de producción (Admin o Instructor con Ordenes.Crear)
         options.AddPolicy(AuthorizationPolicyNames.PuedeCrearOrdenes,
             policy => policy.RequireAssertion(ctx => PermissionRules.PuedeCrearOrdenes(ctx.User)));
+        options.AddPolicy(AuthorizationPolicyNames.PuedeAprobarOrdenes,
+            policy => policy.RequireAssertion(ctx => PermissionRules.PuedeAprobarOrdenes(ctx.User)));
 
         // Quién puede disparar la evaluación manual de alertas
         options.AddPolicy(AuthorizationPolicyNames.PuedeConfigurarAlertas,

@@ -107,8 +107,9 @@ public class FlujoCompletoCmtcE2ETests
             var aprobar = await services.Orders.ApproveOrderAsync(order.Id, admin.Id);
             Assert.True(aprobar.Success, aprobar.Message);
 
-            var bom = await services.Materials.ImportFromBomAsync(order.Id);
-            Assert.True(bom.Success, bom.Message);
+            // Aprobar crea las líneas de material desde la receta; ya no hace falta importarlas a mano.
+            await db.Entry(order).ReloadAsync();
+            Assert.Equal(OrderMaterialsStatus.PendienteRevisionPlantaInventario, order.MaterialsStatus);
 
             var lineas = await db.ProductionOrderMaterialRequirements
                 .Where(l => l.ProductionOrderId == order.Id)

@@ -12,6 +12,7 @@ public static class ExtendedPermissions
     public const string MrpSimular = "Mrp.Simular";
     public const string MrpGestionarFichas = "Mrp.GestionarFichas";
     public const string OrdenesCrear = "Ordenes.Crear";
+    public const string OrdenesAprobar = "Ordenes.Aprobar";
     public const string AlertasConfigurar = "Alertas.Configurar";
 
     // Lista blanca: si no está acá, Parse lo tira
@@ -22,6 +23,7 @@ public static class ExtendedPermissions
         MrpSimular,            // puede correr la simulación MRP
         MrpGestionarFichas,    // puede crear/editar ficha técnica (BOM)
         OrdenesCrear,          // puede crear órdenes de producción
+        OrdenesAprobar,        // puede aprobar órdenes pendientes (Pendiente → EnProceso)
         AlertasConfigurar      // puede disparar evaluación de alertas
     ];
 
@@ -33,6 +35,7 @@ public static class ExtendedPermissions
         (MrpSimular, "Simular MRP"),
         (MrpGestionarFichas, "Crear / editar ficha técnica (BOM)"),
         (OrdenesCrear, "Crear órdenes de producción"),
+        (OrdenesAprobar, "Aprobar órdenes de producción"),
         (AlertasConfigurar, "Configurar / evaluar alertas")
     ];
 

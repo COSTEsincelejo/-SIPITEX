@@ -658,6 +658,19 @@ public class ProductionFlowService : IProductionFlowService
         return RejectIfOrderClosed(order);
     }
 
+    private async Task<ServiceResult?> RejectIfMaterialsNotDeliveredAsync(
+        int stageId, CancellationToken cancellationToken)
+    {
+        var stage = await _flow.GetStageByIdAsync(stageId, cancellationToken);
+        if (stage is null) return ServiceResult.Fail("Etapa no encontrada.");
+        var order = await _orders.GetByIdAsync(stage.ProductionOrderId, cancellationToken);
+        if (order is null) return ServiceResult.Fail("Orden no encontrada.");
+        if (OrderMaterialService.CanRegisterProduction(order))
+            return null;
+        return ServiceResult.Fail(
+            "No se puede operar el MES: la bodega todavía no ha entregado todos los materiales de la orden.");
+    }
+
     private static ServiceResult? RejectIfOrderClosed(ProductionOrder order)
     {
         if (order.Status == OrderStatus.Pendiente)
@@ -675,6 +688,10 @@ public class ProductionFlowService : IProductionFlowService
     {
         var closed = await EnsureOrderNotClosedByStageAsync(stageId, cancellationToken);
         if (closed is not null) return closed;
+
+        // Misma regla que «Registrar producción»: sin entrega completa de bodega no se opera el MES.
+        var sinMateriales = await RejectIfMaterialsNotDeliveredAsync(stageId, cancellationToken);
+        if (sinMateriales is not null) return sinMateriales;
 
         if (string.Equals(actorRole, UserRoles.Administrador, StringComparison.OrdinalIgnoreCase))
             return null;
