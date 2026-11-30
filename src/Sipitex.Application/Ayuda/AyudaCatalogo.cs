@@ -155,7 +155,8 @@ public static class AyudaCatalogo
                 "En la pantalla de acceso escriba su Correo y Contraseña y pulse Entrar.",
                 "Si la cuenta es nueva, abra el correo, copie el código de 6 dígitos y use Confirmar correo. Sin ese paso no podrá entrar.",
                 "Si olvidó la clave, use ¿Olvidaste tu contraseña?, pida el código y defina una nueva.",
-                "A la izquierda está el menú: Operación (el día a día) y Análisis (cifras y reportes).",
+                "Al entrar ve Mis pendientes: tarjetas con lo que le toca hacer y lo que espera de otros, cada una con su botón.",
+                "A la izquierda está el menú agrupado por tarea: Producción, Material y bodega, Registros, Resultados y Mi cuenta.",
                 "Arriba, el buscador abre la pantalla que usted describe. Ctrl+K también enfoca ese cuadro.",
                 "La campana lleva a Alertas. Su nombre, a la derecha, abre Mi perfil."
             ],
@@ -182,9 +183,10 @@ public static class AyudaCatalogo
                 "En la tarjeta Crear orden de producción elija el Producto (tiene que existir en la ficha técnica), escriba la Cantidad total y, si quiere, el Cliente.",
                 "Indique la Fecha límite.",
                 "Pulse Generar orden + MRP. El botón solo aparece para el administrador, o para un instructor que tenga el permiso Ordenes.Crear.",
-                "La tabla muestra el número de orden, el avance y el estado de materiales. El enlace Ver detalle / flujo abre las etapas.",
+                "La tabla muestra el número de orden, el avance y el estado de materiales. Ver detalle (o Abrir orden) abre la orden.",
+                "Arriba del detalle está la línea de 7 pasos y el panel Siguiente paso: dice si le toca a usted o a quién se espera, con el botón para hacerlo. El resto está en las pestañas Resumen, Materiales, Producción e Historial.",
                 "Si el estado es Pendiente, el administrador (o un instructor con el permiso Aprobar órdenes) puede pulsar Aprobar. Mientras no se apruebe, no se entregan materiales ni se registra producción.",
-                "Cuando la planta ya entregó todos los materiales, la producción avanza en las etapas MES de la orden (Operar en MES). La bodega recibe el producto terminado desde la última etapa con Recibir en bodega."
+                "Cuando la planta ya entregó todos los materiales, la producción avanza en las etapas de la pestaña Producción. La bodega recibe el producto terminado desde la última etapa con Recibir en bodega."
             ],
             [
                 "Solo el administrador ve el enlace Editar, y únicamente si la orden no está cancelada ni finalizada.",

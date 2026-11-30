@@ -473,7 +473,7 @@ public class ProductionFlowService : IProductionFlowService
     {
         if (dto.Quantity <= 0) return ServiceResult.Fail("Cantidad inválida.");
         if (!IsWarehouseOrAdmin(actorRole))
-            return ServiceResult.Fail("El producto terminado lo recibe el Encargado de bodega o el Administrador.");
+            return ServiceResult.Fail("El producto terminado lo recibe el Encargado de bodega o el Administrador, desde la etapa Terminado con «Recibir en bodega».");
 
         var closed = await EnsureOrderNotClosedByStageAsync(dto.StageId, cancellationToken);
         if (closed is not null) return closed;
@@ -844,18 +844,18 @@ public class ProductionFlowService : IProductionFlowService
         if (OrderMaterialService.CanRegisterProduction(order))
             return null;
         return ServiceResult.Fail(
-            "No se puede operar el MES: la bodega todavía no ha entregado todos los materiales de la orden.");
+            "No se puede operar el MES: la bodega todavía no ha entregado todos los materiales de la orden. Le toca al Encargado de bodega en «Entregar material a órdenes».");
     }
 
     private static ServiceResult? RejectIfOrderClosed(ProductionOrder order)
     {
         if (order.Status == OrderStatus.Pendiente)
             return ServiceResult.Fail(
-                "La orden está pendiente de aprobación del Administrador y no admite operaciones MES.");
+                "La orden está pendiente de aprobación y no admite operaciones MES. La aprueba el Administrador (o un Instructor con permiso para aprobar) con «Aprobar orden» en el detalle.");
         if (order.Status == OrderStatus.Cancelada)
-            return ServiceResult.Fail("La orden está cancelada y no admite más operaciones.");
+            return ServiceResult.Fail("La orden está cancelada y no admite más operaciones. El material sobrante se devuelve en «Devolver sobrantes».");
         if (order.Status == OrderStatus.Finalizada)
-            return ServiceResult.Fail("La orden está finalizada y no admite más operaciones.");
+            return ServiceResult.Fail("La orden está finalizada y no admite más operaciones. El material sobrante se devuelve en «Devolver sobrantes».");
         return null;
     }
 
