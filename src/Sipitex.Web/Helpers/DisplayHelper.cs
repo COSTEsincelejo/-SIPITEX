@@ -149,6 +149,8 @@ public static class DisplayHelper
         StockMovementType.Salida => "badge-warning",
         StockMovementType.Ajuste => "badge-info",
         StockMovementType.AprobacionSolicitud => "badge-warning",
+        StockMovementType.TrasladoSalida => "badge-warning",
+        StockMovementType.TrasladoEntrada => "badge-success",
         _ => "badge-info"
     };
 
@@ -158,6 +160,8 @@ public static class DisplayHelper
         StockMovementType.Salida => "Salida",
         StockMovementType.Ajuste => "Ajuste",
         StockMovementType.AprobacionSolicitud => "Aprobación solicitud",
+        StockMovementType.TrasladoSalida => "Traslado (salida)",
+        StockMovementType.TrasladoEntrada => "Traslado (entrada)",
         _ => type.ToString()
     };
 

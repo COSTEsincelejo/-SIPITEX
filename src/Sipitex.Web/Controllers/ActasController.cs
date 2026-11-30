@@ -68,13 +68,27 @@ public class ActasController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(int? orderId, ActaOrigen? origen, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(
+        int? orderId,
+        ActaOrigen? origen,
+        CancellationToken cancellationToken,
+        ActaTipo? tipo = null,
+        int? plantaOrigenId = null,
+        int? plantaDestinoId = null,
+        int[]? movimientos = null,
+        string? observaciones = null)
     {
         var (_, role, name) = CurrentViewer();
+        // C11: un traslado llega con sus movimientos y plantas ya elegidos.
         var form = new CreateActaForm
         {
             ProductionOrderId = orderId,
             Origen = origen ?? ActaOrigen.Manual,
+            Tipo = tipo ?? ActaTipo.Egreso,
+            PlantaOrigenId = plantaOrigenId,
+            PlantaDestinoId = plantaDestinoId,
+            StockMovementIds = movimientos ?? [],
+            Observaciones = observaciones,
             EntregaNombre = name ?? string.Empty,
             EntregaCargo = role ?? string.Empty
         };

@@ -444,6 +444,25 @@ public class OrdenesController : Controller
     private bool TryGetUserId(out int userId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId) && userId > 0;
 
+    // C10: la bodega despacha producto terminado recibido (venta o entrega).
+    [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.EncargadoDeBodega}")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Despachar(
+        int orderId,
+        int cantidad,
+        string destino,
+        string? observaciones,
+        [FromServices] IDespachoService despachos,
+        CancellationToken cancellationToken)
+    {
+        var (userId, role, name) = GetActor();
+        var result = await despachos.DespacharAsync(
+            new DespachoDto(orderId, cantidad, destino, observaciones), userId, name, role, cancellationToken);
+        TempData["Message"] = result.Message;
+        TempData["IsSuccess"] = result.Success;
+        return RedirectToAction(nameof(Detail), new { id = orderId });
+    }
+
     private (int UserId, string Role, string Name) GetActor()
     {
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id);
