@@ -19,21 +19,16 @@ public class MenuRouteTests
     }
 
     [Fact]
-    public void Home_OcultaTilesFichasYCalidadAlEncargado()
+    public void Home_MisPendientes_NoTieneAccesosFijosAFichasNiCalidad()
     {
+        // El inicio "Mis pendientes" ya no es una grilla de módulos: los destinos salen de las tarjetas
+        // de cada rol (PendientesService), así el Encargado de bodega nunca recibe Fichas ni Calidad.
         var home = File.ReadAllText(FindRepoFile(Path.Combine("src", "Sipitex.Web", "Views", "Home", "Index.cshtml")));
         var layout = File.ReadAllText(FindRepoFile(Path.Combine("src", "Sipitex.Web", "Views", "Shared", "_Layout.cshtml")));
-        var inicioFichas = home.IndexOf("Fichas y calidad solo para admin e instructor", StringComparison.Ordinal);
-        Assert.True(inicioFichas >= 0);
-        var bloque = home[inicioFichas..];
-        var finBloque = bloque.IndexOf("Estadisticas", StringComparison.Ordinal);
-        Assert.True(finBloque > 0);
-        bloque = bloque[..finBloque];
 
-        Assert.Contains("User.IsInRole(\"Administrador\") || User.IsInRole(\"Instructor\")", bloque, StringComparison.Ordinal);
-        Assert.Contains("asp-controller=\"Fichas\"", bloque, StringComparison.Ordinal);
-        Assert.Contains("asp-controller=\"Calidad\"", bloque, StringComparison.Ordinal);
-        Assert.DoesNotContain("Encargado de bodega", bloque, StringComparison.Ordinal);
+        Assert.Contains("@model MisPendientesDto", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("asp-controller=\"Fichas\"", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("asp-controller=\"Calidad\"", home, StringComparison.Ordinal);
         Assert.Contains("Fichas y calidad solo para admin e instructor", layout, StringComparison.Ordinal);
     }
 

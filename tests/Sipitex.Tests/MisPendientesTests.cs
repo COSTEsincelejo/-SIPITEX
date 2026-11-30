@@ -112,6 +112,7 @@ public class MisPendientesTests
         Assert.Contains(r.Tarjetas, t => t.Numero == "1" && t.Titulo.Contains("crítico"));
         Assert.All(r.Tarjetas, t => Assert.False(t.EsEspera));
         Assert.Equal(4, r.TotalAcciones);
+        Assert.DoesNotContain(r.Tarjetas, t => t.Controlador is "Calidad" or "Fichas");
     }
 
     [Fact]
