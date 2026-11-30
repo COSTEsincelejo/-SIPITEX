@@ -18,6 +18,22 @@ public static class PasoOrden
         "Creada", "Aprobada", "Material entregado", "Producción", "Calidad", "Recibida", "Despachada"
     ];
 
+    /// <summary>Misma regla a partir de las etapas del detalle MES (DTO).</summary>
+    public static EstadoFlujoOrden CalcularDesdeDetalle(
+        OrderStatus status,
+        OrderMaterialsStatus materiales,
+        IEnumerable<DTOs.OrderStageDto>? etapas,
+        int porDespachar) =>
+        Calcular(status, materiales,
+            (etapas ?? []).Select(s => new ProductionOrderStage
+            {
+                Id = s.Id,
+                Name = s.Name,
+                SortOrder = s.SortOrder,
+                QuantityReceived = s.QuantityAvailable
+            }).ToList(),
+            porDespachar);
+
     public static EstadoFlujoOrden Calcular(
         OrderStatus status,
         OrderMaterialsStatus materiales,

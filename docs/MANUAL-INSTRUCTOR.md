@@ -8,6 +8,8 @@ Al entrar, la pantalla **Mis pendientes** muestra lo que le toca: órdenes lista
 
 ## Órdenes de producción
 
+El detalle de cada orden muestra arriba la **línea de 7 pasos** (Creada → Despachada) con el paso actual resaltado, y un panel **Siguiente paso** que dice si le toca a usted ("Te toca a ti") o a quién se espera, con el botón para hacerlo. El contenido está en pestañas: **Resumen**, **Materiales**, **Producción** (etapas del MES) e **Historial**; se abre la pestaña del paso en que va la orden.
+
 1. Abra **Órdenes de producción**.
 2. Vea solo las órdenes de las que es responsable (etapa asignada o ficha ligada).
 3. Avance etapas MES según el flujo del taller. El estado de la prenda sigue la etapa. Las etapas se habilitan cuando la bodega entregó todos los materiales.

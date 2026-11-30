@@ -262,7 +262,7 @@ public class OrdenesController : Controller
         {
             TempData["Message"] = auth.Message;
             TempData["IsSuccess"] = false;
-            return RedirectToAction(nameof(Detail), new { id = form.OrderId });
+            return RedirectToAction(nameof(Detail), new { id = form.OrderId, tab = "materiales" });
         }
 
         var result = await _orderMaterialService.AddMaterialAsync(
@@ -270,7 +270,7 @@ public class OrdenesController : Controller
             cancellationToken);
         TempData["Message"] = result.Message;
         TempData["IsSuccess"] = result.Success;
-        return RedirectToAction(nameof(Detail), new { id = form.OrderId });
+        return RedirectToAction(nameof(Detail), new { id = form.OrderId, tab = "materiales" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -285,13 +285,13 @@ public class OrdenesController : Controller
         {
             TempData["Message"] = auth.Message;
             TempData["IsSuccess"] = false;
-            return RedirectToAction(nameof(Detail), new { id = orderId });
+            return RedirectToAction(nameof(Detail), new { id = orderId, tab = "materiales" });
         }
 
         var result = await _orderMaterialService.RemoveMaterialAsync(lineId, cancellationToken);
         TempData["Message"] = result.Message;
         TempData["IsSuccess"] = result.Success;
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "materiales" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -306,13 +306,13 @@ public class OrdenesController : Controller
         {
             TempData["Message"] = auth.Message;
             TempData["IsSuccess"] = false;
-            return RedirectToAction(nameof(Detail), new { id });
+            return RedirectToAction(nameof(Detail), new { id, tab = "materiales" });
         }
 
         var result = await _orderMaterialService.ImportFromBomAsync(id, cancellationToken);
         TempData["Message"] = result.Message;
         TempData["IsSuccess"] = result.Success;
-        return RedirectToAction(nameof(Detail), new { id });
+        return RedirectToAction(nameof(Detail), new { id, tab = "materiales" });
     }
 
     // --- Flujo MES ---
@@ -323,7 +323,7 @@ public class OrdenesController : Controller
     {
         var (uid, _, uname) = GetActor();
         Flash(await _flowService.AddStageAsync(new AddOrderStageDto(orderId, name, isOptional), uid, uname, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = UserRoles.Administrador)]
@@ -332,7 +332,7 @@ public class OrdenesController : Controller
     {
         var (uid, _, uname) = GetActor();
         Flash(await _flowService.RemoveStageAsync(stageId, uid, uname, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = UserRoles.Administrador)]
@@ -341,7 +341,7 @@ public class OrdenesController : Controller
     {
         var (uid, _, uname) = GetActor();
         Flash(await _flowService.MoveStageAsync(stageId, direction, uid, uname, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -350,7 +350,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.StartStageAsync(stageId, uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -359,7 +359,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.PauseStageAsync(stageId, uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -368,7 +368,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.ResumeStageAsync(stageId, uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -377,7 +377,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.CompleteStageAsync(stageId, uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = UserRoles.Administrador)]
@@ -386,7 +386,7 @@ public class OrdenesController : Controller
     {
         var (uid, _, uname) = GetActor();
         Flash(await _flowService.AssignInstructorAsync(new AssignStageInstructorDto(stageId, instructorUserId), uid, uname, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -395,7 +395,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.ProcessUnitsAsync(new ProcessStageUnitsDto(stageId, quantity, observations), uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -404,7 +404,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.SendToNextAsync(new SendToNextStageDto(stageId, quantity, observations), uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     // C2: la bodega recibe el producto terminado desde la última etapa.
@@ -414,7 +414,7 @@ public class OrdenesController : Controller
     {
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.PartialInventoryInAsync(new PartialInventoryInDto(orderId, stageId, quantity, observations), uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
@@ -424,7 +424,7 @@ public class OrdenesController : Controller
         var (uid, role, uname) = GetActor();
         Flash(await _flowService.PartialWithdrawAsync(
             new PartialWithdrawalDto(stageId, quantity, motive, observations, uid), uid, uname, role, cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     [Authorize(Roles = UserRoles.Administrador)]
@@ -432,7 +432,7 @@ public class OrdenesController : Controller
     public async Task<IActionResult> SetStagePermission(int orderId, int userId, string stageName, bool allowed, CancellationToken cancellationToken)
     {
         Flash(await _flowService.SetStagePermissionAsync(new UpsertStagePermissionDto(userId, stageName, allowed), cancellationToken));
-        return RedirectToAction(nameof(Detail), new { id = orderId });
+        return RedirectToAction(nameof(Detail), new { id = orderId, tab = "produccion" });
     }
 
     private void Flash(ServiceResult result)
