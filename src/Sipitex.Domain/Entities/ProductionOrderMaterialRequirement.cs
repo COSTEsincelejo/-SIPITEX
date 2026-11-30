@@ -22,6 +22,10 @@ public class ProductionOrderMaterialRequirement
     // Sobrante devuelto a la planta. Resta del disponible junto con lo consumido.
     public decimal QuantityReentered { get; set; }
 
+    // C12: costo unitario promedio de lo entregado en esta línea (promedio ponderado de cada entrega).
+    // El consumo de la orden toma este costo; null en líneas entregadas antes de este cambio.
+    public decimal? CostoUnitarioEntrega { get; set; }
+
     // Unidad congelada al asociar (reutiliza MaterialUnit del inventario)
     public MaterialUnit Unit { get; set; }
 

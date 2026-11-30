@@ -17,8 +17,8 @@ public static class DisponibilidadMaterialOrden
         IReadOnlyList<ProductionOrderMaterialRequirement> lineas,
         IEnumerable<ConsumoMaterial> consumosDelMaterial)
     {
-        var consumos = consumosDelMaterial as IReadOnlyCollection<ConsumoMaterial>
-            ?? consumosDelMaterial.ToList();
+        // C5: lo cargado desde solicitudes de material no sale de las entregas de la orden.
+        var consumos = consumosDelMaterial.Where(c => c.SolicitudMaterialId is null).ToList();
         var entregado = lineas.Sum(l => l.QuantityDelivered);
         var reingresado = lineas.Sum(l => l.QuantityReentered);
         var consumido = consumos.Sum(c => c.Cantidad);

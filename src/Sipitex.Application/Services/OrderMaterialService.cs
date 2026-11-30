@@ -290,6 +290,17 @@ public class OrderMaterialService : IOrderMaterialService
                     if (line.Material.Stock < 0)
                         throw new InvalidOperationException("El inventario no puede quedar negativo.");
 
+                    // C12: costo de la entrega (promedio ponderado de todas las entregas de la línea).
+                    var costoEntrega = line.Material.CostoPromedioPonderado;
+                    if (costoEntrega > 0)
+                    {
+                        var entregadoConCosto = line.CostoUnitarioEntrega is > 0 ? line.QuantityDelivered : 0m;
+                        line.CostoUnitarioEntrega = decimal.Round(
+                            ((line.CostoUnitarioEntrega ?? 0m) * entregadoConCosto + costoEntrega * qty)
+                            / (entregadoConCosto + qty),
+                            4, MidpointRounding.AwayFromZero);
+                    }
+
                     line.QuantityDelivered += qty;
                     _materialRepository.Update(line.Material);
                     _requirementRepository.Update(line);

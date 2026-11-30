@@ -741,7 +741,13 @@ public record GarmentCostDto(
     decimal Total,
     string Formula,
     bool TarifaConfigurada,
-    bool CostoIncompleto = false);
+    bool CostoIncompleto = false,
+    // C13: unidades recibidas en bodega; si aún no hay, el costo por prenda se estima sobre la meta.
+    int UnidadesRecibidas = 0,
+    bool CostoUnitarioSobreMeta = true,
+    // C14: mano de obra solo como referencia (horas de grupos × tarifa). No suma al Total oficial.
+    decimal CostoManoObraReferencia = 0,
+    decimal TotalReferencia = 0);
 
 public record GrupoConfeccionDto(
     int Id,

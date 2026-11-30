@@ -128,7 +128,7 @@ public static class AyudaDidactica
         ["costeo"] = new(
             "¿Cómo calculo el costo de una prenda?",
             "Paso a paso",
-            "Usa los materiales consumidos y el costo que quedó guardado al consumir. La mano de obra no entra en ese total.",
+            "Usa los materiales consumidos al costo con el que salieron de bodega. El costo por prenda se divide entre las unidades recibidas en bodega. La mano de obra aparece aparte, solo como referencia.",
             ["costeo", "costo de prenda", "como costear"],
             []),
 

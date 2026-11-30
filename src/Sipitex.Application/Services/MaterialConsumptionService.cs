@@ -97,7 +97,8 @@ public class MaterialConsumptionService : IMaterialConsumptionService
 
         var costo = material.CostoPromedioPonderado;
         var fecha = dto.FechaUtc ?? DateTime.UtcNow;
-        var partes = new List<(int LineaId, decimal Cantidad)>();
+        // C12: cada parte toma el costo de la entrega de su línea; las líneas antiguas usan el promedio actual.
+        var partes = new List<(int LineaId, decimal Cantidad, decimal Costo)>();
         var porColocar = dto.Cantidad;
         foreach (var linea in lineas)
         {
@@ -110,7 +111,7 @@ public class MaterialConsumptionService : IMaterialConsumptionService
                 continue;
 
             var toma = Math.Min(restante, porColocar);
-            partes.Add((linea.Id, toma));
+            partes.Add((linea.Id, toma, linea.CostoUnitarioEntrega is > 0 ? linea.CostoUnitarioEntrega.Value : costo));
             porColocar -= toma;
         }
 
@@ -130,7 +131,7 @@ public class MaterialConsumptionService : IMaterialConsumptionService
                     Cantidad = parte.Cantidad,
                     FechaUtc = fecha,
                     ResponsableUserId = responsable.Id,
-                    CostoUnitarioAlMomento = costo
+                    CostoUnitarioAlMomento = parte.Costo
                 }, ct);
             }
         }, cancellationToken);

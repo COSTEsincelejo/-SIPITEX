@@ -486,7 +486,7 @@ public static class AyudaCatalogo
             "costeo", "Costeo de prendas", "Costeo de prendas", "fa-coins",
             "Calcular el costo de materiales de una orden.",
             "El costo final usa solo materiales: la cantidad consumida por el costo unitario que quedó congelado al consumir, repartido en el volumen de la orden.",
-            "Sirve para conocer el costo de la prenda. La mano de obra no entra en ese total.",
+            "Sirve para conocer el costo de la prenda (solo materiales). La mano de obra se muestra aparte como referencia y no entra en ese total.",
             [
                 "Abra Costeo de prendas.",
                 "Elija la Orden y pulse Calcular.",

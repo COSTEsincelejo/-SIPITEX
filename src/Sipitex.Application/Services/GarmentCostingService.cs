@@ -5,10 +5,10 @@ using Sipitex.Application.Interfaces.Services;
 
 namespace Sipitex.Application.Services;
 
-// Costo de prenda = solo materiales congelados al consumo.
-// Por unidad = Σ (cantidad × CostoUnitarioAlMomento) / volumen de la orden.
-// Por orden   = costo por unidad × volumen.
-// Mano de obra y overhead quedan fuera del total.
+// Costo oficial = solo materiales congelados al consumo (costo de la entrega o de la solicitud).
+// Por prenda = Σ (cantidad × CostoUnitarioAlMomento) / unidades recibidas en bodega
+//              (mientras no haya unidades recibidas, se estima sobre la meta de la orden).
+// Mano de obra: solo referencia (horas de grupos × tarifa). No entra en el total oficial.
 public class GarmentCostingService : IGarmentCostingService
 {
     public const string AvisoCostoIncompleto = "costo incompleto";
@@ -54,13 +54,19 @@ public class GarmentCostingService : IGarmentCostingService
         materialesOrden = decimal.Round(materialesOrden, 4, MidpointRounding.AwayFromZero);
 
         var volumen = Math.Max(0, order.TotalQuantity);
-        var costoPorUnidad = volumen > 0
-            ? decimal.Round(materialesOrden / volumen, 4, MidpointRounding.AwayFromZero)
+        var recibidas = Math.Max(0, order.ProducedQuantity);
+        var sobreMeta = recibidas == 0;
+        var divisor = sobreMeta ? volumen : recibidas;
+        var costoPorUnidad = divisor > 0
+            ? decimal.Round(materialesOrden / divisor, 4, MidpointRounding.AwayFromZero)
             : 0m;
         var costoFinal = materialesOrden;
 
         var grupos = await _grupos.GetByOrderIdAsync(productionOrderId, cancellationToken);
-        var horas = grupos.Sum(Horas);
+        var horas = decimal.Round(grupos.Sum(Horas), 4, MidpointRounding.AwayFromZero);
+        var manoObraReferencia = tarifaOk
+            ? decimal.Round(horas * tarifa, 2, MidpointRounding.AwayFromZero)
+            : 0m;
         var incompleto = await CostoIncompletoAsync(productionOrderId, consumos, cancellationToken);
 
         var dto = new GarmentCostDto(
@@ -69,13 +75,17 @@ public class GarmentCostingService : IGarmentCostingService
             volumen,
             costoPorUnidad,
             costoFinal,
-            decimal.Round(horas, 4, MidpointRounding.AwayFromZero),
+            horas,
             tarifa,
             0,
             costoFinal,
             Formula(),
             tarifaOk,
-            incompleto);
+            incompleto,
+            recibidas,
+            sobreMeta,
+            manoObraReferencia,
+            costoFinal + manoObraReferencia);
 
         _logger.LogInformation(
             "Costeo de orden {OrderId} ({OrderNumber}): volumen={Volumen}, materiales/ud={Unitario}, total={Total} (mano de obra excluida)",
@@ -85,7 +95,7 @@ public class GarmentCostingService : IGarmentCostingService
     }
 
     public static string Formula() =>
-        "costo materiales por unidad (Σ cantidad consumida × costo unitario al momento / volumen) × volumen de la orden. Mano de obra no incluida.";
+        "costo por prenda = Σ (cantidad consumida × costo unitario de la entrega) / unidades recibidas en bodega (o la meta si aún no hay). Mano de obra: solo referencia, no incluida.";
 
     private static GarmentCostDto Empty(int productionOrderId, decimal tarifa, bool tarifaOk) =>
         new(productionOrderId, string.Empty, 0, 0, 0, 0, tarifa, 0, 0, Formula(), tarifaOk);

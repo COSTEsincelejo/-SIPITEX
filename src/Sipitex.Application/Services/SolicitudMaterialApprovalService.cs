@@ -17,6 +17,7 @@ public class SolicitudMaterialApprovalService : ISolicitudMaterialApprovalServic
     private readonly ICodigoGeneradorService _codigoGenerador;
     private readonly IAlertService _alertService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IConsumoMaterialRepository? _consumos;
 
     public SolicitudMaterialApprovalService(
         ISolicitudMaterialRepository solicitudRepository,
@@ -24,8 +25,10 @@ public class SolicitudMaterialApprovalService : ISolicitudMaterialApprovalServic
         IStockMovementRepository stockMovements,
         ICodigoGeneradorService codigoGenerador,
         IAlertService alertService,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IConsumoMaterialRepository? consumos = null)
     {
+        _consumos = consumos;
         _solicitudRepository = solicitudRepository;
         _materialRepository = materialRepository;
         _stockMovements = stockMovements;
@@ -65,7 +68,10 @@ public class SolicitudMaterialApprovalService : ISolicitudMaterialApprovalServic
                 if (detalle.Material is not null)
                     _materialRepository.Update(detalle.Material);
                 if (movement is not null)
+                {
                     await _stockMovements.AddAsync(movement, ct);
+                    await CargarAOrdenAsync(detalle.SolicitudMaterial, movement, resueltoPorId, ct);
+                }
 
                 ActualizarEstadoSolicitud(detalle.SolicitudMaterial, resueltoPorId);
                 _solicitudRepository.Update(detalle.SolicitudMaterial);
@@ -154,7 +160,11 @@ public class SolicitudMaterialApprovalService : ISolicitudMaterialApprovalServic
                 }
 
                 if (movements.Count > 0)
+                {
                     await _stockMovements.AddRangeAsync(movements, ct);
+                    foreach (var movement in movements)
+                        await CargarAOrdenAsync(solicitud, movement, encargadoDeBodegaId, ct);
+                }
 
                 if (!string.IsNullOrWhiteSpace(observaciones))
                     solicitud.Observaciones = observaciones.Trim();
@@ -314,6 +324,8 @@ public class SolicitudMaterialApprovalService : ISolicitudMaterialApprovalServic
             ? DetalleSolicitudEstado.Aprobado
             : DetalleSolicitudEstado.AprobadoParcial;
 
+        // C5: el movimiento guarda el costo unitario con el que salió el material.
+        var costo = detalle.Material.CostoPromedioPonderado;
         var movement = new StockMovement
         {
             MaterialId = detalle.MaterialId!.Value,
@@ -322,10 +334,35 @@ public class SolicitudMaterialApprovalService : ISolicitudMaterialApprovalServic
             TipoMovimiento = StockMovementType.AprobacionSolicitud,
             Cantidad = cantidadAprobada,
             StockResultante = detalle.Material.Stock,
-            Referencia = $"SolicitudMaterial:{detalle.SolicitudMaterialId}"
+            Referencia = $"SolicitudMaterial:{detalle.SolicitudMaterialId}",
+            CostoUnitario = costo > 0 ? costo : null,
+            SinCosto = costo <= 0
         };
 
         return (null, movement);
+    }
+
+    // C5: si la solicitud está ligada a una orden, lo aprobado se carga al costo de esa orden.
+    // Queda como consumo propio de la solicitud: no descuenta de lo entregado en las líneas de la orden.
+    private async Task CargarAOrdenAsync(
+        SolicitudMaterial solicitud,
+        StockMovement movement,
+        int actorUserId,
+        CancellationToken cancellationToken)
+    {
+        if (_consumos is null || solicitud.ProductionOrderId is not int orderId || movement.Cantidad <= 0)
+            return;
+
+        await _consumos.AddAsync(new ConsumoMaterial
+        {
+            ProductionOrderId = orderId,
+            MaterialId = movement.MaterialId,
+            SolicitudMaterialId = solicitud.Id,
+            Cantidad = movement.Cantidad,
+            FechaUtc = movement.FechaUtc,
+            ResponsableUserId = actorUserId,
+            CostoUnitarioAlMomento = movement.CostoUnitario ?? 0m
+        }, cancellationToken);
     }
 
     // Recalcula Estado global; FechaResolucion solo cuando no quedan ítems Pendiente
