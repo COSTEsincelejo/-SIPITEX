@@ -16,6 +16,40 @@
     var canPrepareMaterials = Model.CanManageMaterials
                               && (User.IsInRole("Administrador") || User.IsInRole("Instructor"))
                               && m.Status is not (OrderStatus.Cancelada or OrderStatus.Finalizada);
+    // UX: en qué paso va la orden, a quién le toca y qué pestaña abrir
+    var despacho = await Despachos.GetResumenAsync(m.OrderId);
+    var estado = PasoOrden.CalcularDesdeDetalle(m.Status, m.MaterialsStatus, m.Stages, despacho.Disponibles);
+    var esAdmin = User.IsInRole("Administrador");
+    var esBodega = User.IsInRole("Encargado de bodega");
+    var puedeAprobar = Sipitex.Application.Authorization.PermissionRules.PuedeAprobarOrdenes(User);
+    var tabPedida = Context.Request.Query["tab"].ToString();
+    var tabPorPaso = estado.Paso switch { 3 => "materiales", 4 or 5 or 6 => "produccion", _ => "resumen" };
+    var tab = tabPedida is "resumen" or "materiales" or "produccion" or "historial" ? tabPedida : tabPorPaso;
+    string RolCorto(string? rol) => rol switch
+    {
+        "Administrador" => "Administrador",
+        "Instructor" => "Instructor",
+        "Encargado de bodega" => "Encargado de bodega",
+        _ => "—"
+    };
+    // Qué decir y qué botón mostrar según el paso; puedeActuar = este usuario puede hacerlo
+    var (pTitulo, pDetalle, pBoton, pUrl, puedeActuar) = estado.Paso switch
+    {
+        2 => ("Aprobar la orden", "Al aprobar, el sistema carga los materiales de la receta y la orden pasa a la bodega para la entrega.", "", "", puedeAprobar),
+        3 => ("Entregar el material", "Mientras la bodega no entregue todos los materiales, las etapas de producción quedan bloqueadas.",
+              "Entregar material", Url.Action("Detail", "PlantasInventarioOrdenes", new { id = m.OrderId }) ?? "", esAdmin || esBodega),
+        4 => ($"Producir: {estado.EnProduccion} unidades en las etapas", "Procesa las unidades en cada etapa y envíalas a la siguiente hasta Control de Calidad.",
+              "Ir a las etapas", (Url.Action("Detail", new { id = m.OrderId, tab = "produccion" }) ?? "") + "#etapas", canOperateMes),
+        5 => ($"Inspeccionar {estado.EnCalidad} unidades en calidad", "Un dictamen por grupo: Aprobada pasa a Terminado, Reproceso vuelve a Confección, Rechazada es merma.",
+              "Inspeccionar", Url.Action("Index", "Calidad", new { orderId = m.OrderId }) ?? "", canOperateMes),
+        6 => ($"Recibir {estado.EnTerminado} unidades en bodega", "Ya pasaron calidad. Cuentan para la meta cuando la bodega las recibe.",
+              "Recibir en bodega", (Url.Action("Detail", new { id = m.OrderId, tab = "produccion" }) ?? "") + "#etapas", puedeRecibirTerminado),
+        7 => ($"Despachar {estado.PorDespachar} prendas", "Están recibidas en bodega. Registra el cliente o destino al despacharlas.",
+              "Despachar", (Url.Action("Detail", new { id = m.OrderId, tab = "resumen" }) ?? "") + "#despacho", esAdmin || esBodega),
+        PasoOrden.Terminada => ("Orden terminada", "Se recibió la meta y no quedan prendas por despachar.", "", "", false),
+        _ => ("Orden cancelada", "No admite más operaciones. El sobrante de material se devuelve con Reingreso desde etapas.", "", "", false)
+    };
+    var esTuyo = puedeActuar && estado.LeTocaARol is not null && User.IsInRole(estado.LeTocaARol);
 }
 
 <div class="page-header">
@@ -28,14 +62,6 @@
         </div>
     </div>
     <div class="row-actions">
-        @if (Sipitex.Application.Authorization.PermissionRules.PuedeAprobarOrdenes(User) && m.Status == OrderStatus.Pendiente)
-        {
-            <form asp-action="Approve" method="post" data-confirm="¿Aprobar esta orden e iniciar producción/MES?">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@m.OrderId" />
-                <button type="submit" class="primary"><i class="fas fa-check"></i> Aprobar orden</button>
-            </form>
-        }
         @if (User.IsInRole("Administrador") && m.Status is not (OrderStatus.Cancelada or OrderStatus.Finalizada))
         {
             <a class="ghost" asp-action="Edit" asp-route-id="@m.OrderId"><i class="fas fa-pen"></i> Editar</a>
@@ -55,6 +81,74 @@
     <div data-toast data-toast-type="@(Model.IsSuccess ? "success" : "danger")" style="position:absolute;left:-9999px;">@Model.Message</div>
 }
 
+
+@* UX: línea de pasos y siguiente paso *@
+<section class="card op-pasos-card" aria-label="Pasos de la orden">
+    <ol class="op-pasos">
+        @for (var i = 0; i < PasoOrden.Nombres.Count; i++)
+        {
+            var n = i + 1;
+            var cls = estado.Paso == 0 ? "" : n < estado.Paso ? "hecho" : n == estado.Paso ? "actual" : "";
+            var quien = n switch { 1 or 2 => "Administrador", 3 or 6 or 7 => "Bodega", _ => "Instructor" };
+            <li class="op-paso @cls" aria-current="@(cls == "actual" ? "step" : null)">
+                <span class="op-paso-barra"></span>
+                <span class="op-paso-fila">
+                    <span class="op-paso-num">@(cls == "hecho" ? "✓" : n.ToString())</span>
+                    <span class="op-paso-nombre">@PasoOrden.Nombres[i]</span>
+                </span>
+                <span class="op-paso-quien">@quien</span>
+            </li>
+        }
+    </ol>
+</section>
+
+<section class="op-siguiente @(esTuyo ? "tuyo" : "")" aria-label="Siguiente paso">
+    <div class="op-siguiente-texto">
+        <div class="op-siguiente-etiqueta">
+            @if (esTuyo)
+            {
+                @:Te toca a ti
+            }
+            else if (estado.LeTocaARol is not null)
+            {
+                @:Le toca a: @RolCorto(estado.LeTocaARol)@(puedeActuar ? " · también puedes hacerlo tú" : "")
+            }
+            else
+            {
+                @:Sin pasos pendientes
+            }
+        </div>
+        <h3>@pTitulo</h3>
+        <p>@pDetalle</p>
+        @if (estado.Paso is 4 or 5 && estado.EnTerminado > 0 && puedeRecibirTerminado)
+        {
+            <p class="op-siguiente-extra"><i class="fas fa-warehouse" aria-hidden="true"></i> Además hay @estado.EnTerminado unidades en Terminado listas para recibir. <a href="@(Url.Action("Detail", new { id = m.OrderId, tab = "produccion" }))#etapas">Recibir</a></p>
+        }
+    </div>
+    @if (puedeActuar && estado.Paso == 2)
+    {
+        <form asp-action="Approve" method="post" data-confirm="¿Aprobar esta orden e iniciar producción/MES?">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@m.OrderId" />
+            <button type="submit" class="op-siguiente-boton">Aprobar orden <span aria-hidden="true">→</span></button>
+        </form>
+    }
+    else if (puedeActuar && !string.IsNullOrEmpty(pUrl))
+    {
+        <a class="op-siguiente-boton" href="@pUrl">@pBoton <span aria-hidden="true">→</span></a>
+    }
+</section>
+
+<nav class="op-tabs" aria-label="Secciones de la orden">
+    <a class="@(tab == "resumen" ? "activo" : "")" aria-current="@(tab == "resumen" ? "page" : null)" asp-action="Detail" asp-route-id="@m.OrderId" asp-route-tab="resumen">Resumen</a>
+    <a class="@(tab == "materiales" ? "activo" : "")" aria-current="@(tab == "materiales" ? "page" : null)" asp-action="Detail" asp-route-id="@m.OrderId" asp-route-tab="materiales">Materiales <span class="op-tab-n">@m.MaterialLines.Count</span></a>
+    <a class="@(tab == "produccion" ? "activo" : "")" aria-current="@(tab == "produccion" ? "page" : null)" asp-action="Detail" asp-route-id="@m.OrderId" asp-route-tab="produccion">Producción <span class="op-tab-n">@m.Stages.Count etapas</span></a>
+    <a class="@(tab == "historial" ? "activo" : "")" aria-current="@(tab == "historial" ? "page" : null)" asp-action="Detail" asp-route-id="@m.OrderId" asp-route-tab="historial">Historial</a>
+</nav>
+
+@if (tab == "resumen")
+{
+    <div class="op-tab-panel" id="tab-resumen">
 <div class="card">
     <div class="card-title"><i class="fas fa-info-circle"></i> Información general</div>
     <div class="solicitud-detail-meta">
@@ -70,10 +164,9 @@
     }
     @if (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
     {
-        var despacho = await Despachos.GetResumenAsync(m.OrderId);
         if (despacho.Recibidas > 0)
         {
-            <div class="form-row" style="margin-top:12px;align-items:flex-end;">
+            <div class="form-row" id="despacho" style="margin-top:12px;align-items:flex-end;">
                 <div class="hint" style="flex-basis:100%;">
                     <i class="fas fa-truck"></i> Producto terminado: @despacho.Recibidas recibidas en bodega · @despacho.Despachadas despachadas · <strong>@despacho.Disponibles por despachar</strong>
                 </div>
@@ -123,27 +216,64 @@
         <p class="hint"><i class="fas fa-ban"></i> Orden cancelada: no admite ediciones, entregas de material ni avance de etapas. El stock ya entregado no se revierte automáticamente.</p>
     </div>
 }
+    </div>
+}
 
+@if (tab == "materiales")
+{
+    <div class="op-tab-panel" id="tab-materiales">
 <div class="card">
-    <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Historial de cambios (edición)</div>
-    @if (Model.ChangeLogs.Count == 0)
+    <div class="card-title"><i class="fas fa-boxes-stacked"></i> Materiales de la orden</div>
+    <p class="hint">Insumos planificados de la orden según la receta de la prenda. La planta de inventario los entrega desde Materiales de órdenes.</p>
+    @if (canPrepareMaterials && m.Status != OrderStatus.Finalizada)
     {
-        <p class="hint">Sin ediciones de campos registradas.</p>
+        <form asp-action="AddMaterial" method="post" class="form-row" style="align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="AddMaterial.OrderId" />
+            <div class="field" style="min-width:200px;flex:1;">
+                <label class="field-label">Material</label>
+                <select asp-for="AddMaterial.MaterialId" required style="width:100%">
+                    <option value="">Seleccione…</option>
+                    @foreach (var mat in Model.Materials)
+                    {
+                        <option value="@mat.Id">@DisplayHelper.MaterialOpcion(mat.Name, mat.CodigoAlmacen, mat.Referencia, mat.Categoria, mat.TipoElemento, mat.UnitDisplay, mat.Stock)</option>
+                    }
+                </select>
+            </div>
+            <div class="field" style="width:120px;">
+                <label class="field-label">Cantidad</label>
+                <input asp-for="AddMaterial.QuantityRequired" type="number" min="0.01" step="0.01" required />
+            </div>
+            <div class="field" style="flex:1;">
+                <label class="field-label">Observaciones</label>
+                <input asp-for="AddMaterial.Observations" maxlength="500" />
+            </div>
+            <button type="submit" class="primary small">Agregar</button>
+        </form>
+        <form asp-action="ImportBomMaterials" method="post" style="margin-bottom:12px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@m.OrderId" />
+            <button type="submit" class="ghost small">Sugerir desde BOM</button>
+        </form>
+    }
+    @if (m.MaterialLines.Count == 0)
+    {
+        <p class="hint">Sin materiales asociados (opcional).</p>
     }
     else
     {
         <div class="table-wrap table-responsive">
             <table>
-                <thead><tr><th>Fecha (UTC)</th><th>Usuario</th><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr></thead>
+                <thead><tr><th>Material</th><th>Req.</th><th>Entregado</th><th>Stock</th><th>Estado</th></tr></thead>
                 <tbody>
-                @foreach (var c in Model.ChangeLogs.Take(40))
+                @foreach (var line in m.MaterialLines)
                 {
                     <tr>
-                        <td>@c.FechaUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>@c.UsuarioNombre</td>
-                        <td>@c.Campo</td>
-                        <td>@(c.ValorAnterior ?? "—")</td>
-                        <td>@(c.ValorNuevo ?? "—")</td>
+                        <td>@line.MaterialName</td>
+                        <td>@line.QuantityRequired.ToString("0.##") @line.UnitDisplay</td>
+                        <td>@line.QuantityDelivered.ToString("0.##")</td>
+                        <td>@line.StockAvailable.ToString("0.##")</td>
+                        <td><span class="badge @DisplayHelper.BadgeClass(line.Availability)">@DisplayHelper.StatusText(line.Availability)</span></td>
                     </tr>
                 }
                 </tbody>
@@ -151,8 +281,13 @@
         </div>
     }
 </div>
+    </div>
+}
 
-<div class="card">
+@if (tab == "produccion")
+{
+    <div class="op-tab-panel" id="tab-produccion">
+<div class="card" id="etapas">
     <div class="card-title amber"><i class="fas fa-diagram-project"></i> Flujo de etapas</div>
     @if (canManage)
     {
@@ -328,67 +463,12 @@
         <p class="hint">Admin opera todas las etapas. Instructor: etapa asignada o permiso explícito.</p>
     </div>
 }
+    </div>
+}
 
-<div class="card">
-    <div class="card-title"><i class="fas fa-boxes-stacked"></i> Materiales de la orden</div>
-    <p class="hint">Insumos planificados de la orden según la receta de la prenda. La planta de inventario los entrega desde Materiales de órdenes.</p>
-    @if (canPrepareMaterials && m.Status != OrderStatus.Finalizada)
-    {
-        <form asp-action="AddMaterial" method="post" class="form-row" style="align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="AddMaterial.OrderId" />
-            <div class="field" style="min-width:200px;flex:1;">
-                <label class="field-label">Material</label>
-                <select asp-for="AddMaterial.MaterialId" required style="width:100%">
-                    <option value="">Seleccione…</option>
-                    @foreach (var mat in Model.Materials)
-                    {
-                        <option value="@mat.Id">@DisplayHelper.MaterialOpcion(mat.Name, mat.CodigoAlmacen, mat.Referencia, mat.Categoria, mat.TipoElemento, mat.UnitDisplay, mat.Stock)</option>
-                    }
-                </select>
-            </div>
-            <div class="field" style="width:120px;">
-                <label class="field-label">Cantidad</label>
-                <input asp-for="AddMaterial.QuantityRequired" type="number" min="0.01" step="0.01" required />
-            </div>
-            <div class="field" style="flex:1;">
-                <label class="field-label">Observaciones</label>
-                <input asp-for="AddMaterial.Observations" maxlength="500" />
-            </div>
-            <button type="submit" class="primary small">Agregar</button>
-        </form>
-        <form asp-action="ImportBomMaterials" method="post" style="margin-bottom:12px;">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="id" value="@m.OrderId" />
-            <button type="submit" class="ghost small">Sugerir desde BOM</button>
-        </form>
-    }
-    @if (m.MaterialLines.Count == 0)
-    {
-        <p class="hint">Sin materiales asociados (opcional).</p>
-    }
-    else
-    {
-        <div class="table-wrap table-responsive">
-            <table>
-                <thead><tr><th>Material</th><th>Req.</th><th>Entregado</th><th>Stock</th><th>Estado</th></tr></thead>
-                <tbody>
-                @foreach (var line in m.MaterialLines)
-                {
-                    <tr>
-                        <td>@line.MaterialName</td>
-                        <td>@line.QuantityRequired.ToString("0.##") @line.UnitDisplay</td>
-                        <td>@line.QuantityDelivered.ToString("0.##")</td>
-                        <td>@line.StockAvailable.ToString("0.##")</td>
-                        <td><span class="badge @DisplayHelper.BadgeClass(line.Availability)">@DisplayHelper.StatusText(line.Availability)</span></td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-</div>
-
+@if (tab == "historial")
+{
+    <div class="op-tab-panel" id="tab-historial">
 <div class="grid-2col">
     <div class="card">
         <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Historial</div>
@@ -451,3 +531,34 @@
         }
     </div>
 </div>
+
+<div class="card">
+    <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Historial de cambios (edición)</div>
+    @if (Model.ChangeLogs.Count == 0)
+    {
+        <p class="hint">Sin ediciones de campos registradas.</p>
+    }
+    else
+    {
+        <div class="table-wrap table-responsive">
+            <table>
+                <thead><tr><th>Fecha (UTC)</th><th>Usuario</th><th>Campo</th><th>Anterior</th><th>Nuevo</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.ChangeLogs.Take(40))
+                {
+                    <tr>
+                        <td>@c.FechaUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@c.UsuarioNombre</td>
+                        <td>@c.Campo</td>
+                        <td>@(c.ValorAnterior ?? "—")</td>
+                        <td>@(c.ValorNuevo ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+    </div>
+}
+
