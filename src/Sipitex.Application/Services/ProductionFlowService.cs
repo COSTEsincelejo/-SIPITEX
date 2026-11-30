@@ -457,12 +457,19 @@ public class ProductionFlowService : IProductionFlowService
         return ServiceResult.Ok($"Enviadas {dto.Quantity} unidades a «{next.Name}».");
     }
 
+    // C2: el producto terminado lo RECIBE la bodega (Encargado de bodega o Administrador),
+    // solo desde la última etapa del flujo y con los materiales de la orden entregados.
     public async Task<ServiceResult> PartialInventoryInAsync(
         PartialInventoryInDto dto, int actorUserId, string actorName, string actorRole, CancellationToken cancellationToken = default)
     {
         if (dto.Quantity <= 0) return ServiceResult.Fail("Cantidad inválida.");
-        var gate = await EnsureCanActOnStageAsync(dto.StageId, actorUserId, actorRole, cancellationToken);
-        if (gate is not null) return gate;
+        if (!IsWarehouseOrAdmin(actorRole))
+            return ServiceResult.Fail("El producto terminado lo recibe el Encargado de bodega o el Administrador.");
+
+        var closed = await EnsureOrderNotClosedByStageAsync(dto.StageId, cancellationToken);
+        if (closed is not null) return closed;
+        var sinMateriales = await RejectIfMaterialsNotDeliveredAsync(dto.StageId, cancellationToken);
+        if (sinMateriales is not null) return sinMateriales;
 
         var result = await ApplyFinishedGoodInventoryInAsync(
             dto.OrderId, dto.StageId, dto.Quantity, dto.Observations,
@@ -731,6 +738,14 @@ public class ProductionFlowService : IProductionFlowService
         if (order is null) return ServiceResult.Fail("Orden no encontrada.");
         if (stage.ProductionOrderId != order.Id)
             return ServiceResult.Fail("La etapa no pertenece a la orden indicada.");
+
+        // C2: solo entra a producto terminado lo que llegó a la última etapa (después de calidad).
+        var etapas = await _flow.GetStagesByOrderAsync(order.Id, cancellationToken) ?? [];
+        var ultima = etapas.OrderBy(s => s.SortOrder).LastOrDefault();
+        if (ultima is null || ultima.Id != stage.Id)
+            return ServiceResult.Fail(ultima is null
+                ? "La orden no tiene etapas; no se puede recibir producto terminado."
+                : $"El producto terminado solo se recibe desde la última etapa («{ultima.Name}»).");
 
         stage.QuantityWithdrawn += quantity; // sale del WIP de la etapa hacia inventario terminado
         _flow.UpdateStage(stage);

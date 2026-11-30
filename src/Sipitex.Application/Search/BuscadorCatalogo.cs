@@ -492,7 +492,7 @@ public static class BuscadorCatalogo
             ["movimientos", "movimientos de stock", "historial de stock"],
             ["kardex", "entradas y salidas", "movimiento"],
             Consultar, prioridad: 9),
-        A("Fichas y producción", "Grupos SENA, sesiones y avance de producción",
+        A("Fichas y producción", "Grupos SENA y sesiones de trabajo por grupo",
             "/Fichas", "fa-people-group", "Operación", AdminInstructor,
             ["fichas", "fichas y produccion", "grupos sena"],
             ["sesiones", "produccion de fichas", "grupo de aprendices"],

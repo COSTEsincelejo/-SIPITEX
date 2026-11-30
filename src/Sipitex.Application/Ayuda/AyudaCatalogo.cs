@@ -184,7 +184,7 @@ public static class AyudaCatalogo
                 "Pulse Generar orden + MRP. El botón solo aparece para el administrador, o para un instructor que tenga el permiso Ordenes.Crear.",
                 "La tabla muestra el número de orden, el avance y el estado de materiales. El enlace Ver detalle / flujo abre las etapas.",
                 "Si el estado es Pendiente, el administrador (o un instructor con el permiso Aprobar órdenes) puede pulsar Aprobar. Mientras no se apruebe, no se entregan materiales ni se registra producción.",
-                "Cuando la planta ya entregó materiales, registre unidades producidas con el campo de unidades y el botón + uds."
+                "Cuando la planta ya entregó todos los materiales, la producción avanza en las etapas MES de la orden (Operar en MES). La bodega recibe el producto terminado desde la última etapa con Recibir en bodega."
             ],
             [
                 "Solo el administrador ve el enlace Editar, y únicamente si la orden no está cancelada ni finalizada.",
@@ -403,7 +403,7 @@ public static class AyudaCatalogo
             ],
             [
                 "No se puede reingresar un material que no está en la orden, ni más de lo entregado menos lo consumido y lo ya reingresado.",
-                "El reingreso de producto terminado sí se limita a las unidades enteras disponibles en la etapa.",
+                "El reingreso de producto terminado sí se limita a las unidades enteras disponibles en la última etapa del flujo (Terminado).",
                 "El reingreso de material no cambia las unidades de prenda de la etapa.",
                 "No hay un botón de borrar el reingreso. Un error se corrige con un ajuste documentado en Movimientos de stock."
             ],

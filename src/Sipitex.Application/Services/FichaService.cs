@@ -3,6 +3,7 @@ using Sipitex.Application.Interfaces;
 using Sipitex.Application.Interfaces.Repositories;
 using Sipitex.Application.Interfaces.Services;
 using Sipitex.Domain.Entities;
+using Sipitex.Domain.Enums;
 
 namespace Sipitex.Application.Services;
 
@@ -112,6 +113,10 @@ public class FichaService : IFichaService
 
         var order = await _orderRepository.GetByIdAsync(dto.ProductionOrderId, cancellationToken);
         if (order is null) return ServiceResult.Fail("Orden no encontrada.");
+        if (order.Status == OrderStatus.Pendiente)
+            return ServiceResult.Fail("La orden está pendiente de aprobación.");
+        if (order.Status == OrderStatus.Cancelada)
+            return ServiceResult.Fail("La orden está cancelada.");
 
         ficha.ProductionOrderId = dto.ProductionOrderId;
         _fichaRepository.Update(ficha);
@@ -126,16 +131,11 @@ public class FichaService : IFichaService
             RegisteredByUserId = registeredByUserId
         }, cancellationToken);
 
+        // C1/C6: la sesión registra el trabajo del grupo (formación y reportes).
+        // No avanza la orden: el avance oficial es MES → Calidad → la bodega recibe el producto terminado.
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        var production = await _orderService.RegisterProductionAsync(
-            dto.ProductionOrderId,
-            dto.Units,
-            registeredByUserId ?? 0,
-            cancellationToken);
-        return production.Success
-            ? ServiceResult.Ok("Sesión diaria registrada.")
-            : production;
+        return ServiceResult.Ok(
+            "Sesión del grupo registrada. El avance de la orden se registra en sus etapas MES.");
     }
 
     public async Task<ServiceResult> QuickRegisterAsync(

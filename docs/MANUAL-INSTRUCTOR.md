@@ -6,8 +6,9 @@ SIPITEX para el rol Instructor. Trabaja con las órdenes, fichas y calidad de su
 
 1. Abra **Órdenes de producción**.
 2. Vea solo las órdenes de las que es responsable (etapa asignada o ficha ligada).
-3. Avance etapas MES según el flujo del taller. El estado de la prenda sigue la etapa.
-4. Crear órdenes requiere el permiso extendido `Ordenes.Crear` (lo asigna el administrador). Sin ese permiso la pantalla de alta no está disponible.
+3. Avance etapas MES según el flujo del taller. El estado de la prenda sigue la etapa. Las etapas se habilitan cuando la bodega entregó todos los materiales.
+4. El avance de la orden lo marca la bodega al **recibir** el producto terminado desde la última etapa. El instructor no ingresa producto terminado.
+5. Crear órdenes requiere el permiso extendido `Ordenes.Crear` (lo asigna el administrador). Sin ese permiso la pantalla de alta no está disponible.
 
 ## MRP / ficha técnica de la prenda
 
@@ -18,7 +19,7 @@ SIPITEX para el rol Instructor. Trabaja con las órdenes, fichas y calidad de su
 ## Fichas y producción
 
 1. Abra **Fichas & producción**.
-2. Registre la producción por ficha/grupo según lo asignado.
+2. Registre la sesión de trabajo del grupo (unidades y observaciones). La sesión sirve para formación y reportes; **no** avanza la orden.
 3. Use **Grupos de confección** para horas y prendas del grupo.
 4. **Mis solicitudes** y **Solicitar insumos** piden material a la planta destino con descripción libre.
 
