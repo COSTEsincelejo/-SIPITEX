@@ -586,6 +586,11 @@ public class ProductionFlowService : IProductionFlowService
             $"Salida parcial de «{stage.Name}»: {dto.Quantity} uds. Motivo: {dto.Motive.Trim()}.",
             actorUserId, actorName, stage.Id, stage.Name, cancellationToken, dto.Quantity);
 
+        // Merma o retiro: esas unidades ya no llegarán a bodega. Si con eso lo recibido
+        // ya cubre la meta efectiva, la orden se cierra aquí mismo.
+        if (ordenRetiro is not null)
+            await FinalizarSiCumpleMetaAsync(ordenRetiro, dto.Quantity, actorUserId, actorName, cancellationToken);
+
         await _uow.SaveChangesAsync(cancellationToken);
         return ServiceResult.Ok("Salida parcial registrada y auditada.");
     }
@@ -786,6 +791,49 @@ public class ProductionFlowService : IProductionFlowService
         return RejectIfOrderClosed(order);
     }
 
+    /// <summary>
+    /// Meta efectiva = cantidad total − unidades que salieron del flujo como merma o retiro
+    /// (movimientos "Withdraw"). La orden se finaliza cuando lo recibido en bodega la cubre.
+    /// <paramref name="unidadesPerdidasNuevas"/> suma un retiro registrado en esta misma operación
+    /// que todavía no está guardado.
+    /// </summary>
+    private async Task FinalizarSiCumpleMetaAsync(
+        ProductionOrder order,
+        int unidadesPerdidasNuevas,
+        int actorUserId,
+        string actorName,
+        CancellationToken cancellationToken)
+    {
+        if (order.Status != OrderStatus.EnProceso)
+            return;
+
+        var movimientos = await _flow.GetMovementsByOrderAsync(order.Id, cancellationToken) ?? [];
+        var perdidas = movimientos
+            .Where(m => string.Equals(m.MovementType, "Withdraw", StringComparison.Ordinal))
+            .Sum(m => m.Quantity) + unidadesPerdidasNuevas;
+        var metaEfectiva = Math.Max(0, order.TotalQuantity - perdidas);
+
+        if (order.ProducedQuantity < metaEfectiva)
+            return;
+
+        order.Status = OrderStatus.Finalizada;
+        _orders.Update(order);
+
+        _logger.LogInformation(
+            "Orden cambió de estado. OrdenId {OrdenId} Numero {OrderNumber} EstadoAnterior {EstadoAnterior} EstadoNuevo {EstadoNuevo} UsuarioId {UsuarioId}",
+            order.Id,
+            order.OrderNumber,
+            OrderStatus.EnProceso,
+            order.Status,
+            actorUserId);
+
+        var detalle = perdidas > 0
+            ? $"Orden finalizada: {order.ProducedQuantity} recibidas de {order.TotalQuantity} ({perdidas} por merma o retiro)."
+            : $"Orden finalizada: {order.ProducedQuantity} recibidas de {order.TotalQuantity}.";
+        await AddHistory(order.Id, ProductionHistoryEventType.Note, detalle,
+            actorUserId, actorName, null, null, cancellationToken, order.ProducedQuantity);
+    }
+
     private async Task<ServiceResult?> RejectIfMaterialsNotDeliveredAsync(
         int stageId, CancellationToken cancellationToken)
     {
@@ -907,22 +955,11 @@ public class ProductionFlowService : IProductionFlowService
         var toAdd = Math.Min(quantity, Math.Max(0, order.TotalQuantity - order.ProducedQuantity));
         if (toAdd > 0)
         {
-            var estadoAnterior = order.Status.ToString();
             order.ProducedQuantity += toAdd;
-            if (order.ProducedQuantity >= order.TotalQuantity)
-                order.Status = OrderStatus.Finalizada;
             _orders.Update(order);
-            if (!string.Equals(estadoAnterior, order.Status.ToString(), StringComparison.Ordinal))
-            {
-                _logger.LogInformation(
-                    "Orden cambió de estado. OrdenId {OrdenId} Numero {OrderNumber} EstadoAnterior {EstadoAnterior} EstadoNuevo {EstadoNuevo} UsuarioId {UsuarioId}",
-                    order.Id,
-                    order.OrderNumber,
-                    estadoAnterior,
-                    order.Status,
-                    actorUserId);
-            }
         }
+
+        await FinalizarSiCumpleMetaAsync(order, unidadesPerdidasNuevas: 0, actorUserId, actorName, cancellationToken);
 
         await _lifecycle.SincronizarPrendasAsync(order, cancellationToken);
 
