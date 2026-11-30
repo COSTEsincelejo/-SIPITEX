@@ -2,6 +2,10 @@
 
 SIPITEX para el rol Administrador. El menú de inventario es **Plantas de inventario**. No hay una sección aparte llamada Inventario: `/Inventario` redirige a esa pantalla. Importar inventario queda en Operación y solo lo ve este rol.
 
+## Inicio: Mis pendientes
+
+Al entrar, la pantalla **Mis pendientes** muestra tarjetas con lo que le toca: órdenes por aprobar y materiales en nivel crítico, cada una con su botón. Las tarjetas punteadas muestran lo que espera de otro rol (por ejemplo, órdenes aprobadas que esperan material de la bodega). Debajo, **Órdenes en curso** dice en qué paso va cada orden y a quién le toca.
+
 ## Plantas de inventario
 
 1. Abra **Plantas de inventario**.

@@ -2,28 +2,40 @@ using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Sipitex.Application.Authorization;
 using Sipitex.Application.Interfaces.Services;
+using Sipitex.Domain.Entities;
 using Sipitex.Web.Logging;
 using Sipitex.Web.Models;
 
 namespace Sipitex.Web.Controllers;
 
-// Página de inicio y la vista genérica de error
+// Página de inicio ("Mis pendientes") y la vista genérica de error
 public class HomeController : Controller
 {
-    private readonly IStatisticsService _statisticsService;
+    private readonly IPendientesService _pendientes;
+    private readonly ICurrentPlantaInventarioAccessor _plantaAccessor;
 
-    public HomeController(IStatisticsService statisticsService) => _statisticsService = statisticsService;
+    public HomeController(IPendientesService pendientes, ICurrentPlantaInventarioAccessor plantaAccessor)
+    {
+        _pendientes = pendientes;
+        _plantaAccessor = plantaAccessor;
+    }
 
-    // Landing después de entrar (necesita estar logueado)
+    // Inicio: lo que le toca al usuario según su rol y lo que espera de otros
     [Authorize]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        ViewData["Title"] = "Inicio";
-        ViewData["Breadcrumb"] = "SIPITEX / Inicio";
+        ViewData["Title"] = "Mis pendientes";
+        ViewData["Breadcrumb"] = "SIPITEX / Mis pendientes";
         var (userId, role, name) = CurrentViewer();
-        var dashboard = await _statisticsService.GetDashboardAsync(userId, role, name, cancellationToken);
-        return View(dashboard);
+        // Encargado de bodega: solo sus plantas. Administrador: todas (null).
+        IReadOnlyList<int>? plantaIds = User.IsInRole(UserRoles.EncargadoDeBodega) && !User.IsInRole(UserRoles.Administrador)
+            ? _plantaAccessor.PlantaInventarioIds ?? []
+            : null;
+        var pendientes = await _pendientes.GetAsync(
+            userId, role, name, plantaIds, PermissionRules.PuedeAprobarOrdenes(User), cancellationToken);
+        return View(pendientes);
     }
 
     private (int? UserId, string? Role, string? Name) CurrentViewer()

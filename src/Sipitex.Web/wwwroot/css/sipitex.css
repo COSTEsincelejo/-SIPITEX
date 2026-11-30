@@ -488,3 +488,33 @@ tr.acta-oculta{display:none;}
   .actividad-pdf .btn{width:100%;justify-content:center;}
 }
 
+
+/* ===== Inicio "Mis pendientes" ===== */
+.pend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:24px;}
+.pend-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm);}
+.pend-card.espera{border-style:dashed;border-color:#D9C08A;box-shadow:none;}
+.pend-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.pend-num{font-size:26px;font-weight:800;color:var(--accent);line-height:1;}
+.pend-card.espera .pend-num{color:#8A5A08;}
+.pend-titulo{font-size:16px;font-weight:700;line-height:1.3;}
+.pend-detalle{margin:0;font-size:14px;line-height:1.5;color:#4A5565;}
+.pend-espera{margin-top:auto;font-size:13px;font-weight:600;color:#8A5A08;}
+.pend-boton{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;text-decoration:none;}
+.pend-boton:hover{background:var(--navy-2);color:#fff;}
+.pend-boton:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px;}
+.pend-vacio{display:flex;gap:14px;align-items:flex-start;background:var(--teal-soft);border:1px solid #BFE6DF;border-radius:var(--radius);padding:18px 20px;margin-bottom:24px;}
+.pend-vacio i{font-size:22px;color:var(--teal);margin-top:2px;}
+.pend-vacio p{margin:4px 0 0;font-size:14px;color:#3D5A55;}
+.pend-ordenes{padding:20px 22px;}
+.pend-ordenes-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.pend-ordenes-head h3{margin:0;font-size:18px;font-weight:800;}
+.pend-ordenes-head .sub{font-size:13px;color:var(--text-mut);}
+.pend-tuya td{background:var(--accent-soft);}
+.pend-avance{display:flex;align-items:center;gap:8px;}
+.pend-barra{width:120px;height:8px;border-radius:4px;background:var(--border);overflow:hidden;}
+.pend-barra span{display:block;height:100%;background:var(--accent);}
+.pend-avance-txt{font-size:13px;color:#4A5565;}
+.pend-chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--bg);color:var(--text-mut);}
+.pend-chip.admin{background:var(--amber-soft);color:#7A4806;}
+.pend-chip.instructor{background:var(--accent-soft);color:#0A4FA3;}
+.pend-chip.bodega{background:var(--teal-soft);color:#0B6A5F;}

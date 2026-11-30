@@ -2,6 +2,10 @@
 
 SIPITEX para el rol Encargado de bodega. El menú de stock es **Plantas de inventario**. Solo aparecen las plantas asignadas a su usuario. Si no tiene ninguna, la lista queda vacía: un administrador debe asignársela.
 
+## Inicio: Mis pendientes
+
+Al entrar, la pantalla **Mis pendientes** muestra lo que le toca: órdenes que esperan material, unidades listas para recibir, solicitudes por revisar, prendas por despachar y materiales críticos de sus plantas. Cada tarjeta lleva directo a la pantalla donde se hace.
+
 Este rol no importa Excel, no administra el catálogo de plantas, no ve Costeo de prendas y no administra usuarios.
 
 ## Plantas de inventario
