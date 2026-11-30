@@ -1,3 +1,4 @@
+@inject Sipitex.Application.Interfaces.Services.IPlantaInventarioService PlantasService
 @model MaterialFichaViewModel
 @{
     ViewData["Title"] = $"Ficha técnica de {Model.Nombre}";
@@ -43,6 +44,44 @@
         · @Model.Planta
     </p>
 </div>
+
+@if (User.IsInRole(UserRoles.Administrador))
+{
+    var plantasDestino = (await PlantasService.GetAllAsync()).Where(pl => pl.Activo && pl.Id != Model.PlantaId).ToList();
+    <div class="card">
+        <div class="card-title"><i class="fas fa-right-left"></i> Trasladar a otra planta</div>
+        <p class="hint">Sale de esta planta y entra a la planta destino al mismo costo. Si el material no existe allá, se crea. Después se abre el acta de traslado para firmar.</p>
+        @if (plantasDestino.Count == 0)
+        {
+            <p class="hint">No hay otras plantas activas.</p>
+        }
+        else
+        {
+            <form asp-action="Trasladar" method="post" class="form-row" style="align-items:flex-end;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="materialId" value="@Model.MaterialId" />
+                <div class="field">
+                    <label class="field-label" for="trasladoDestino">Planta destino</label>
+                    <select id="trasladoDestino" name="plantaDestinoId" required>
+                        @foreach (var p in plantasDestino)
+                        {
+                            <option value="@p.Id">@p.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field-label" for="trasladoCantidad">Cantidad (@Model.Unidad)</label>
+                    <input id="trasladoCantidad" type="number" name="cantidad" min="0.01" step="0.01" required style="width:110px" />
+                </div>
+                <div class="field" style="flex:1;min-width:180px;">
+                    <label class="field-label" for="trasladoObs">Observaciones</label>
+                    <input id="trasladoObs" type="text" name="observaciones" maxlength="80" />
+                </div>
+                <button type="submit" class="small primary"><i class="fas fa-right-left"></i> Trasladar</button>
+            </form>
+        }
+    </div>
+}
 
 <div class="card">
     <div class="card-title"><i class="fas fa-file-lines"></i> Ficha técnica</div>

@@ -877,3 +877,19 @@ public record ServiceResult<T>(bool Success, string? Message, T? Value)
     public static ServiceResult<T> Fail(string message) => new(false, message, default);
 }
 
+
+// C10: despacho de producto terminado de una orden.
+public record DespachoDto(int ProductionOrderId, int Cantidad, string Destino, string? Observaciones = null);
+
+public record DespachoResumenDto(int Recibidas, int Despachadas, int Disponibles);
+
+// C11: traslado de material entre plantas de inventario.
+public record TrasladoMaterialDto(int MaterialOrigenId, int PlantaDestinoId, decimal Cantidad, string? Observaciones = null);
+
+public record TrasladoResultadoDto(
+    int SalidaMovementId,
+    int EntradaMovementId,
+    int MaterialDestinoId,
+    int PlantaOrigenId,
+    int PlantaDestinoId,
+    bool MaterialCreadoEnDestino);

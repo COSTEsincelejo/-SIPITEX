@@ -539,6 +539,41 @@ public class PlantasInventarioController : Controller
         return View(MapFicha(detalle, TempData["Message"] as string, TempData["IsSuccess"] as bool? ?? false));
     }
 
+    // C11: traslado real entre plantas. Luego abre el acta con los dos movimientos seleccionados.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = UserRoles.Administrador)]
+    public async Task<IActionResult> Trasladar(
+        int materialId,
+        int plantaDestinoId,
+        decimal cantidad,
+        string? observaciones,
+        [FromServices] ITrasladoMaterialService traslados,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetActorUserId(out var actorId))
+            return Forbid();
+
+        var result = await traslados.TrasladarAsync(
+            new TrasladoMaterialDto(materialId, plantaDestinoId, cantidad, observaciones),
+            actorId, UserRoles.Administrador, cancellationToken);
+        TempData["Message"] = result.Message;
+        TempData["IsSuccess"] = result.Success;
+        if (!result.Success || result.Value is null)
+            return RedirectToAction(nameof(Material), new { id = materialId });
+
+        var t = result.Value;
+        return RedirectToAction("Create", "Actas", new
+        {
+            origen = ActaOrigen.Stock,
+            tipo = ActaTipo.Egreso,
+            plantaOrigenId = t.PlantaOrigenId,
+            plantaDestinoId = t.PlantaDestinoId,
+            movimientos = new[] { t.SalidaMovementId, t.EntradaMovementId },
+            observaciones = "Traslado entre plantas de inventario"
+        });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.EncargadoDeBodega}")]

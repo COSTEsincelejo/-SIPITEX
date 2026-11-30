@@ -1,3 +1,4 @@
+@inject Sipitex.Application.Interfaces.Services.IDespachoService Despachos
 @model OrdenMesDetailViewModel
 @{
     ViewData["Title"] = $"Orden {Model.Mes.OrderNumber}";
@@ -66,6 +67,38 @@
          && m.MaterialsStatus is not (OrderMaterialsStatus.NoAplica or OrderMaterialsStatus.ListaParaProduccion))
     {
         <p class="hint" style="margin-top:10px;"><i class="fas fa-box-open"></i> La producción y el MES se habilitan cuando la bodega entregue todos los materiales de la orden.</p>
+    }
+    @if (User.IsInRole("Administrador") || User.IsInRole("Encargado de bodega"))
+    {
+        var despacho = await Despachos.GetResumenAsync(m.OrderId);
+        if (despacho.Recibidas > 0)
+        {
+            <div class="form-row" style="margin-top:12px;align-items:flex-end;">
+                <div class="hint" style="flex-basis:100%;">
+                    <i class="fas fa-truck"></i> Producto terminado: @despacho.Recibidas recibidas en bodega · @despacho.Despachadas despachadas · <strong>@despacho.Disponibles por despachar</strong>
+                </div>
+                @if (despacho.Disponibles > 0 && m.Status != OrderStatus.Cancelada)
+                {
+                    <form asp-action="Despachar" method="post" class="form-row" style="align-items:flex-end;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="orderId" value="@m.OrderId" />
+                        <div class="field">
+                            <label class="field-label" for="despachoCantidad">Cantidad</label>
+                            <input id="despachoCantidad" type="number" name="cantidad" min="1" max="@despacho.Disponibles" value="@despacho.Disponibles" style="width:90px" required />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="despachoDestino">Destino / cliente</label>
+                            <input id="despachoDestino" type="text" name="destino" maxlength="200" required placeholder="Ej.: Coordinación académica" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="despachoObs">Observaciones</label>
+                            <input id="despachoObs" type="text" name="observaciones" maxlength="250" />
+                        </div>
+                        <button type="submit" class="small primary"><i class="fas fa-truck"></i> Despachar</button>
+                    </form>
+                }
+            </div>
+        }
     }
     <div style="margin-top:14px;">
         <div class="field-label">Avance combinado (flujo @m.FlowProgressPercent% · cantidad @m.QtyProgressPercent%)</div>

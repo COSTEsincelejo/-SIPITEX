@@ -44,6 +44,7 @@ No es la receta de la prenda (BOM). Esa receta se arma en MRP.
 - **Reingreso desde etapas** devuelve el sobrante de material a la planta. Solo ofrece materiales de la orden y muestra entregado, consumido, reingresado y disponible. También se puede reingresar material de una orden finalizada o cancelada. El producto terminado sigue en unidades enteras de la etapa. El instructor no ve esta pantalla.
 - **Costeo de prendas** suma solo materiales, al costo con el que salieron de bodega: el de la entrega a la orden o el de una solicitud aprobada ligada a la orden. El costo por prenda se divide entre las unidades recibidas en bodega; mientras no haya, se estima sobre la meta. Si falta un costo, muestra «costo incompleto» en lugar del total.
 - La **tarifa de referencia** (COP/hora) se edita en Costeo. Alimenta el bloque «Referencia con mano de obra» (horas de grupos × tarifa), que es informativo y no cambia el costo oficial.
+- **Traslados entre plantas**: en la ficha de un material (Plantas de inventario → material → Ficha técnica), el bloque **Trasladar a otra planta** saca la cantidad de esta planta y la ingresa en la planta destino al mismo costo. Si el material no existe allá (mismo código de almacén, o mismo nombre y unidad), se crea. Después se abre el acta de traslado con los dos movimientos ya marcados para firmar.
 
 ## Usuarios y correo
 

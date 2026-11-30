@@ -148,7 +148,7 @@
                             }
                             else
                             {
-                                <input type="checkbox" name="Form.StockMovementIds" value="@m.Id" />
+                                <input type="checkbox" name="Form.StockMovementIds" value="@m.Id" checked="@(Model.Form.StockMovementIds.Contains(m.Id))" />
                             }
                         </td>
                         <td>@m.FechaUtc.ToString("yyyy-MM-dd HH:mm")</td>

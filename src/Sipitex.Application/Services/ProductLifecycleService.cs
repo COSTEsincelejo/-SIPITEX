@@ -105,7 +105,10 @@ public class ProductLifecycleService : IProductLifecycleService
         if (order.Status == OrderStatus.Cancelada)
             return;
 
-        var prendas = (await _prendas.GetByOrderForUpdateAsync(order.Id, cancellationToken) ?? [])
+        var todas = await _prendas.GetByOrderForUpdateAsync(order.Id, cancellationToken) ?? [];
+        // C10: las prendas despachadas (Venta / entrega) ya salieron; no se reubican.
+        var despachadas = todas.Count(p => p.Estado == EstadoProducto.VentaEntrega);
+        var prendas = todas
             .Where(p => p.Estado != EstadoProducto.VentaEntrega)
             .OrderBy(p => p.Codigo, StringComparer.Ordinal)
             .ThenBy(p => p.Id)
@@ -114,8 +117,9 @@ public class ProductLifecycleService : IProductLifecycleService
             return;
 
         var posiciones = new List<(EstadoProducto Estado, int Unidades)>();
-        if (order.ProducedQuantity > 0)
-            posiciones.Add((EstadoProducto.ProductoTerminado, order.ProducedQuantity));
+        var terminadasEnBodega = order.ProducedQuantity - despachadas;
+        if (terminadasEnBodega > 0)
+            posiciones.Add((EstadoProducto.ProductoTerminado, terminadasEnBodega));
 
         var etapas = await _flow.GetStagesByOrderAsync(order.Id, cancellationToken) ?? [];
         foreach (var etapa in etapas.OrderByDescending(e => e.SortOrder))
