@@ -34,9 +34,12 @@ SIPITEX para el rol Instructor. Trabaja con las órdenes, fichas y calidad de su
 
 1. Abra **Control de calidad**.
 2. Registre la inspección solo sobre órdenes a las que tiene acceso.
-3. Clasificación **Bueno** con la orden en estado Calidad: la prenda avanza a **Producto terminado** (vía el ciclo de vida; no inventaría de nuevo el stock de PT).
-4. Clasificación **Malo**: vuelve a **Confección** (con justificación).
-5. Reproceso exige motivo y responsable.
+3. Se inspeccionan las unidades que están en la etapa **Control de Calidad** de la orden. Desde el detalle de la orden, el botón **Inspeccionar →** abre este módulo con la orden elegida.
+4. Hay un solo **dictamen** por inspección:
+    - **Aprobada**: esas unidades pasan a **Terminado**, donde la bodega las recibe.
+    - **Reproceso**: solo esas unidades vuelven a **Confección**. Exige motivo y responsable.
+    - **Rechazada**: esas unidades salen como merma y no cuentan para la meta.
+5. No se pueden inspeccionar más unidades de las que hay en la etapa de calidad. Las unidades no salen de calidad con «Enviar →»; solo con una inspección.
 
 ## Actas y trazabilidad
 

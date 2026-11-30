@@ -143,16 +143,21 @@ public class FlujoCompletoCmtcE2ETests
             Assert.Equal("Trazo", stages[0].Name);
             Assert.Equal("Terminado", stages[^1].Name);
 
-            // Avance MES: enviar toda la cantidad hasta Terminado (robusto sin Quality).
+            // Avance MES: enviar toda la cantidad hasta Terminado; calidad aprueba todo.
             for (var i = 0; i < stages.Count - 1; i++)
             {
                 var from = stages[i];
                 await db.Entry(from).ReloadAsync();
-                var send = await services.Flow.SendToNextAsync(
-                    new SendToNextStageDto(from.Id, CantidadOrden, null),
-                    admin.Id,
-                    admin.Nombre,
-                    UserRoles.Administrador);
+                // C8: de Control de Calidad solo se sale con una inspección.
+                var send = ProductionFlowService.EsEtapaDeCalidad(from)
+                    ? await services.Flow.ApplyQualityResultAsync(
+                        order.Id, CantidadOrden, QualityResult.Aprobada, null,
+                        admin.Id, admin.Nombre, UserRoles.Administrador)
+                    : await services.Flow.SendToNextAsync(
+                        new SendToNextStageDto(from.Id, CantidadOrden, null),
+                        admin.Id,
+                        admin.Nombre,
+                        UserRoles.Administrador);
                 Assert.True(send.Success, $"Send {from.Name}: {send.Message}");
             }
 

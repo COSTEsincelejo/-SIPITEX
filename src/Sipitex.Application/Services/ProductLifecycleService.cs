@@ -90,7 +90,53 @@ public class ProductLifecycleService : IProductLifecycleService
             _orders.Update(order);
         }
 
-        await CopyToPrendasAsync(order.Id, target, cancellationToken);
+        await SincronizarPrendasAsync(order, cancellationToken);
+    }
+
+    // C7: cada prenda toma el estado de la etapa donde está su unidad.
+    // Las prendas se ordenan por código; las primeras ocupan las posiciones más avanzadas:
+    // primero lo recibido como producto terminado, luego el WIP de la última etapa hacia la primera.
+    // Las prendas que no caben en ninguna posición (merma retirada) conservan su último estado.
+    // Sin unidades en ninguna etapa (flujo operado sin cantidades) se copia el estado de la orden.
+    public async Task SincronizarPrendasAsync(
+        ProductionOrder order,
+        CancellationToken cancellationToken = default)
+    {
+        if (order.Status == OrderStatus.Cancelada)
+            return;
+
+        var prendas = (await _prendas.GetByOrderForUpdateAsync(order.Id, cancellationToken) ?? [])
+            .Where(p => p.Estado != EstadoProducto.VentaEntrega)
+            .OrderBy(p => p.Codigo, StringComparer.Ordinal)
+            .ThenBy(p => p.Id)
+            .ToList();
+        if (prendas.Count == 0)
+            return;
+
+        var posiciones = new List<(EstadoProducto Estado, int Unidades)>();
+        if (order.ProducedQuantity > 0)
+            posiciones.Add((EstadoProducto.ProductoTerminado, order.ProducedQuantity));
+
+        var etapas = await _flow.GetStagesByOrderAsync(order.Id, cancellationToken) ?? [];
+        foreach (var etapa in etapas.OrderByDescending(e => e.SortOrder))
+        {
+            if (etapa.QuantityAvailable > 0 && EstadoProductoEtapa.TryForStage(etapa.Name, out var estado))
+                posiciones.Add((estado, etapa.QuantityAvailable));
+        }
+
+        if (posiciones.Sum(p => p.Unidades) == 0)
+        {
+            foreach (var prenda in prendas)
+                prenda.Estado = order.EstadoProducto;
+            return;
+        }
+
+        var i = 0;
+        foreach (var (estado, unidades) in posiciones)
+        {
+            for (var k = 0; k < unidades && i < prendas.Count; k++, i++)
+                prendas[i].Estado = estado;
+        }
     }
 
     private async Task CopyToPrendasAsync(
