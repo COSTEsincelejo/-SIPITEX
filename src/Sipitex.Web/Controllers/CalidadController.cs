@@ -25,12 +25,12 @@ public class CalidadController : Controller
     // Lista inspecciones y deja el form para registrar una nueva
     [Authorize(Roles = $"{UserRoles.Administrador},{UserRoles.Instructor}")]
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(int? orderId, CancellationToken cancellationToken)
     {
         var (userId, role, name) = CurrentViewer();
         // Instructor: solo órdenes asignadas (mismo alcance que PR #47)
         var orders = await _orderService.GetOrdersAsync(userId, role, name, cancellationToken);
-        var lastOrderId = TempData["LastOrderId"] as int?;
+        var lastOrderId = orderId ?? TempData["LastOrderId"] as int?;
         var selectedOrderId = lastOrderId.HasValue && orders.Any(order => order.Id == lastOrderId.Value)
             ? lastOrderId.Value
             : orders.FirstOrDefault()?.Id ?? 0;

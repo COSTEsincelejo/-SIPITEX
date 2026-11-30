@@ -8,7 +8,7 @@
 <div class="page-header">
     <div>
         <h2>Control de calidad</h2>
-        <div class="sub">Registra inspecciones por orden y resultado</div>
+        <div class="sub">Inspecciona las unidades que están en la etapa Control de Calidad de cada orden</div>
     </div>
 </div>
 
@@ -19,6 +19,7 @@
 
 <div class="card">
     <div class="card-title"><i class="fas fa-clipboard-check"></i> Evaluación de prendas</div>
+    <p class="hint">Aprobada envía las unidades a la siguiente etapa (Terminado). Reproceso las devuelve a Confección. Rechazada las retira como merma y no cuentan para la meta.</p>
     <form asp-action="Create" method="post" class="form-row" id="qualityForm">
         @Html.AntiForgeryToken()
         <div class="field">
@@ -34,15 +35,11 @@
             <input asp-for="Create.Date" type="date" />
         </div>
         <div class="field">
-            <label class="field-label">Resultado (flujo)</label>
+            <label class="field-label">Dictamen</label>
             <select asp-for="Create.Result" asp-items="Html.GetEnumSelectList<QualityResult>()" id="qualityResult"></select>
         </div>
-        <div class="field">
-            <label class="field-label">Clasificación prenda</label>
-            <select asp-for="Create.Clasificacion" asp-items="Html.GetEnumSelectList<CalidadClasificacion>()"></select>
-        </div>
-        <div class="field reprocess-fields" style="flex:1;min-width:180px;">
-            <label class="field-label">Motivo reproceso</label>
+        <div class="field motive-fields" style="flex:1;min-width:180px;">
+            <label class="field-label">Motivo</label>
             <input asp-for="Create.MotivoReproceso" placeholder="Ej. costura irregular" />
         </div>
         <div class="field reprocess-fields" style="min-width:160px;">
@@ -60,7 +57,7 @@
     {
         <div class="table-wrap table-responsive">
             <table>
-                <thead><tr><th>Orden</th><th>Unidades</th><th>Resultado</th><th>Clasificación</th><th>Motivo</th><th>Responsable</th><th>Fecha</th></tr></thead>
+                <thead><tr><th>Orden</th><th>Unidades</th><th>Dictamen</th><th>Motivo</th><th>Responsable</th><th>Fecha</th></tr></thead>
                 <tbody>
                 @foreach (var record in Model.Records)
                 {
@@ -68,7 +65,6 @@
                         <td>@record.OrderNumber</td>
                         <td>@record.Units</td>
                         <td><span class="badge @DisplayHelper.BadgeClass(record.Result)">@DisplayHelper.StatusText(record.Result)</span></td>
-                        <td><span class="badge @DisplayHelper.BadgeClass(record.Clasificacion)">@record.Clasificacion</span></td>
                         <td>@(record.MotivoReproceso ?? "—")</td>
                         <td>@(record.Responsable ?? "—")</td>
                         <td>@record.Date.ToString("yyyy-MM-dd")</td>
@@ -87,8 +83,10 @@
         const select = document.getElementById('qualityResult');
         const fields = document.querySelectorAll('.reprocess-fields');
         function sync() {
-            const show = select && select.value === 'Reproceso';
+            const show = select && select.value === '@((int)QualityResult.Reproceso)';
             fields.forEach(el => el.style.display = show ? '' : 'none');
+            const conMotivo = select && select.value !== '@((int)QualityResult.Aprobada)';
+            document.querySelectorAll('.motive-fields').forEach(el => el.style.display = conMotivo ? '' : 'none');
         }
         select?.addEventListener('change', sync);
         sync();

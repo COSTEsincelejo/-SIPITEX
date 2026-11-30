@@ -25,4 +25,10 @@ public interface IProductLifecycleService
         ProductionOrder order,
         string? stageName,
         CancellationToken cancellationToken = default);
+
+    // C7: reparte el estado de las prendas según dónde están las unidades
+    // (producto terminado recibido y WIP de cada etapa). No guarda.
+    Task SincronizarPrendasAsync(
+        ProductionOrder order,
+        CancellationToken cancellationToken = default);
 }

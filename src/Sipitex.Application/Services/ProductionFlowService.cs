@@ -399,8 +399,14 @@ public class ProductionFlowService : IProductionFlowService
         return ServiceResult.Ok($"Se registraron {dto.Quantity} unidades procesadas.");
     }
 
-    public async Task<ServiceResult> SendToNextAsync(
-        SendToNextStageDto dto, int actorUserId, string actorName, string actorRole, CancellationToken cancellationToken = default)
+    public Task<ServiceResult> SendToNextAsync(
+        SendToNextStageDto dto, int actorUserId, string actorName, string actorRole, CancellationToken cancellationToken = default) =>
+        SendToNextCoreAsync(dto, actorUserId, actorName, actorRole, desdeInspeccion: false, cancellationToken);
+
+    // desdeInspeccion: solo ApplyQualityResultAsync puede sacar unidades de la etapa de calidad (C8).
+    private async Task<ServiceResult> SendToNextCoreAsync(
+        SendToNextStageDto dto, int actorUserId, string actorName, string actorRole, bool desdeInspeccion,
+        CancellationToken cancellationToken)
     {
         if (dto.Quantity <= 0) return ServiceResult.Fail("Cantidad inválida.");
         var gate = await EnsureCanActOnStageAsync(dto.FromStageId, actorUserId, actorRole, cancellationToken);
@@ -408,6 +414,9 @@ public class ProductionFlowService : IProductionFlowService
 
         var from = await _flow.GetStageByIdAsync(dto.FromStageId, cancellationToken);
         if (from is null) return ServiceResult.Fail("Etapa origen no encontrada.");
+        if (!desdeInspeccion && EsEtapaDeCalidad(from))
+            return ServiceResult.Fail(
+                "Las unidades salen de Control de Calidad solo con una inspección (módulo Control de calidad).");
         if (dto.Quantity > from.QuantityAvailable)
             return ServiceResult.Fail($"Solo hay {from.QuantityAvailable} unidades disponibles para enviar.");
 
@@ -557,6 +566,10 @@ public class ProductionFlowService : IProductionFlowService
         stage.QuantityWithdrawn += dto.Quantity;
         _flow.UpdateStage(stage);
 
+        var ordenRetiro = await _orders.GetByIdAsync(stage.ProductionOrderId, cancellationToken);
+        if (ordenRetiro is not null)
+            await _lifecycle.SincronizarPrendasAsync(ordenRetiro, cancellationToken);
+
         await _flow.AddMovementAsync(new ProductionOrderStageMovement
         {
             ProductionOrderId = stage.ProductionOrderId,
@@ -575,6 +588,114 @@ public class ProductionFlowService : IProductionFlowService
 
         await _uow.SaveChangesAsync(cancellationToken);
         return ServiceResult.Ok("Salida parcial registrada y auditada.");
+    }
+
+    public async Task<ServiceResult> ApplyQualityResultAsync(
+        int orderId,
+        int units,
+        QualityResult result,
+        string? motivo,
+        int actorUserId,
+        string actorName,
+        string actorRole,
+        CancellationToken cancellationToken = default)
+    {
+        if (units <= 0) return ServiceResult.Fail("Cantidad inválida.");
+
+        var order = await _orders.GetByIdAsync(orderId, cancellationToken);
+        if (order is null) return ServiceResult.Fail("Orden no encontrada.");
+        var closed = RejectIfOrderClosed(order);
+        if (closed is not null) return closed;
+
+        var etapas = (await _flow.GetStagesByOrderAsync(orderId, cancellationToken) ?? [])
+            .OrderBy(s => s.SortOrder)
+            .ToList();
+        var calidad = etapas.FirstOrDefault(EsEtapaDeCalidad);
+        if (calidad is null)
+            return ServiceResult.Fail("La orden no tiene una etapa de Control de Calidad en su flujo.");
+
+        var gate = await EnsureCanActOnStageAsync(calidad.Id, actorUserId, actorRole, cancellationToken);
+        if (gate is not null) return gate;
+
+        if (units > calidad.QuantityAvailable)
+            return ServiceResult.Fail(
+                $"En «{calidad.Name}» hay {calidad.QuantityAvailable} unidades por inspeccionar. Envíe primero las unidades a esa etapa.");
+
+        var nota = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        switch (result)
+        {
+            case QualityResult.Aprobada:
+                return await SendToNextCoreAsync(
+                    new SendToNextStageDto(calidad.Id, units, nota ?? "Aprobadas en control de calidad"),
+                    actorUserId, actorName, actorRole, desdeInspeccion: true, cancellationToken);
+
+            case QualityResult.Rechazada:
+                return await PartialWithdrawAsync(
+                    new PartialWithdrawalDto(calidad.Id, units, nota ?? "Rechazadas en control de calidad (merma)", null, null),
+                    actorUserId, actorName, actorRole, cancellationToken);
+
+            case QualityResult.Reproceso:
+                return await ReturnToConfeccionAsync(
+                    order, etapas, calidad, units, nota ?? "Reproceso de calidad",
+                    actorUserId, actorName, cancellationToken);
+
+            default:
+                return ServiceResult.Fail("Resultado de calidad no reconocido.");
+        }
+    }
+
+    public static bool EsEtapaDeCalidad(ProductionOrderStage stage) =>
+        EstadoProductoEtapa.TryForStage(stage.Name, out var e) && e == EstadoProducto.Calidad;
+
+    // Reproceso: solo las unidades inspeccionadas vuelven a Confección (o a la etapa anterior a calidad).
+    private async Task<ServiceResult> ReturnToConfeccionAsync(
+        ProductionOrder order,
+        IReadOnlyList<ProductionOrderStage> etapas,
+        ProductionOrderStage calidad,
+        int units,
+        string motivo,
+        int actorUserId,
+        string actorName,
+        CancellationToken cancellationToken)
+    {
+        var anteriores = etapas.Where(s => s.SortOrder < calidad.SortOrder).ToList();
+        var destino = anteriores.LastOrDefault(s =>
+                          EstadoProductoEtapa.TryForStage(s.Name, out var e) && e == EstadoProducto.Confeccion)
+                      ?? anteriores.LastOrDefault();
+        if (destino is null)
+            return ServiceResult.Fail("No hay una etapa anterior a calidad para el reproceso.");
+
+        calidad.QuantitySent += units;
+        destino.QuantityReceived += units;
+        if (destino.Status is ProductionStageStatus.Finalizado or ProductionStageStatus.Pendiente)
+        {
+            destino.Status = ProductionStageStatus.EnProceso;
+            destino.StartedAtUtc ??= DateTime.UtcNow;
+            destino.CompletedAtUtc = null;
+        }
+
+        _flow.UpdateStage(calidad);
+        _flow.UpdateStage(destino);
+
+        await _flow.AddMovementAsync(new ProductionOrderStageMovement
+        {
+            ProductionOrderId = order.Id,
+            FromStageId = calidad.Id,
+            ToStageId = destino.Id,
+            MovementType = "Return",
+            Quantity = units,
+            ActorUserId = actorUserId,
+            Motive = motivo
+        }, cancellationToken);
+
+        await _lifecycle.SincronizarPrendasAsync(order, cancellationToken);
+
+        await AddHistory(order.Id, ProductionHistoryEventType.Note,
+            $"Reproceso: {units} uds vuelven de «{calidad.Name}» a «{destino.Name}». Motivo: {motivo}.",
+            actorUserId, actorName, calidad.Id, calidad.Name, cancellationToken, units);
+
+        await _uow.SaveChangesAsync(cancellationToken);
+        return ServiceResult.Ok($"{units} unidades vuelven a «{destino.Name}» para reproceso.");
     }
 
     public async Task<ServiceResult> SetStagePermissionAsync(
@@ -802,6 +923,8 @@ public class ProductionFlowService : IProductionFlowService
                     actorUserId);
             }
         }
+
+        await _lifecycle.SincronizarPrendasAsync(order, cancellationToken);
 
         await AddHistory(order.Id, ProductionHistoryEventType.PartialInventoryIn,
             $"Ingreso parcial a inventario: +{quantity} {order.ProductName} desde «{stage.Name}».",

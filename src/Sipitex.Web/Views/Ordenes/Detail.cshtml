@@ -215,13 +215,21 @@
                                     <input type="number" name="quantity" min="1" value="1" style="width:64px" aria-label="Procesar" />
                                     <button class="small ghost">Procesar</button>
                                 </form>
-                                <form asp-action="SendToNext" method="post" class="row-actions">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="stageId" value="@s.Id" />
-                                    <input type="hidden" name="orderId" value="@m.OrderId" />
-                                    <input type="number" name="quantity" min="1" value="1" style="width:64px" aria-label="Enviar" />
-                                    <button class="small ghost">Enviar →</button>
-                                </form>
+                                @if (Sipitex.Application.Services.EstadoProductoEtapa.TryForStage(s.Name, out var estadoEtapa)
+                                     && estadoEtapa == EstadoProducto.Calidad)
+                                {
+                                    <a asp-controller="Calidad" asp-action="Index" asp-route-orderId="@m.OrderId" class="small ghost" title="Aprobada pasa a la siguiente etapa; Reproceso vuelve a Confección; Rechazada es merma">Inspeccionar →</a>
+                                }
+                                else
+                                {
+                                    <form asp-action="SendToNext" method="post" class="row-actions">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="stageId" value="@s.Id" />
+                                        <input type="hidden" name="orderId" value="@m.OrderId" />
+                                        <input type="number" name="quantity" min="1" value="1" style="width:64px" aria-label="Enviar" />
+                                        <button class="small ghost">Enviar →</button>
+                                    </form>
+                                }
                                 <form asp-action="PartialWithdraw" method="post" class="row-actions">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="stageId" value="@s.Id" />

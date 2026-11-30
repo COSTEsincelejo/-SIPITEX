@@ -13,22 +13,30 @@ public class QualityService : IQualityService
     private readonly IQualityRepository _qualityRepository;
     private readonly IProductionOrderRepository _orderRepository;
     private readonly IProductionOrderService _orderService;
-    private readonly IProductLifecycleService _lifecycle;
+    private readonly IProductionFlowService _flow;
     private readonly IUnitOfWork _unitOfWork;
 
     public QualityService(
         IQualityRepository qualityRepository,
         IProductionOrderRepository orderRepository,
         IProductionOrderService orderService,
-        IProductLifecycleService lifecycle,
+        IProductionFlowService flow,
         IUnitOfWork unitOfWork)
     {
         _qualityRepository = qualityRepository;
         _orderRepository = orderRepository;
         _orderService = orderService;
-        _lifecycle = lifecycle;
+        _flow = flow;
         _unitOfWork = unitOfWork;
     }
+
+    // C9: un solo dictamen. La clasificación se deriva del resultado (se conserva la columna para el historial).
+    public static CalidadClasificacion ClasificacionDe(QualityResult result) => result switch
+    {
+        QualityResult.Aprobada => CalidadClasificacion.Bueno,
+        QualityResult.Reproceso => CalidadClasificacion.Regular,
+        _ => CalidadClasificacion.Malo
+    };
 
     // Lista de inspecciones, las más recientes primero (Instructor: solo órdenes asignadas)
     public async Task<IReadOnlyList<QualityRecordDto>> GetRecordsAsync(
@@ -93,43 +101,35 @@ public class QualityService : IQualityService
                 return ServiceResult.Fail("Para reproceso indique motivo y responsable.");
         }
 
+        if (viewerUserId is not > 0)
+            return ServiceResult.Fail("Usuario responsable no válido.");
+
+        // C8: primero se mueven las unidades inspeccionadas en el MES; si no se puede, no se registra nada.
+        var movimiento = await _flow.ApplyQualityResultAsync(
+            dto.ProductionOrderId,
+            dto.Units,
+            dto.Result,
+            dto.MotivoReproceso,
+            viewerUserId.Value,
+            viewerName ?? string.Empty,
+            viewerRole ?? string.Empty,
+            cancellationToken);
+        if (!movimiento.Success)
+            return movimiento;
+
         // Armo la entidad con la fecha indicada en la inspección
         await _qualityRepository.AddAsync(new QualityRecord
         {
             ProductionOrderId = dto.ProductionOrderId,
             UnitsInspected = dto.Units,
             Result = dto.Result,
-            Clasificacion = dto.Clasificacion,
-            MotivoReproceso = dto.Result == QualityResult.Reproceso ? dto.MotivoReproceso?.Trim() : null,
-            Responsable = dto.Result == QualityResult.Reproceso ? dto.Responsable?.Trim() : dto.Responsable?.Trim(),
+            Clasificacion = ClasificacionDe(dto.Result),
+            MotivoReproceso = dto.Result == QualityResult.Aprobada ? null : dto.MotivoReproceso?.Trim(),
+            Responsable = dto.Responsable?.Trim(),
             InspectionDate = inspectionDate
         }, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        if (order.EstadoProducto == EstadoProducto.Calidad && viewerUserId is > 0)
-        {
-            if (dto.Clasificacion == CalidadClasificacion.Bueno)
-            {
-                // Avanza a PT vía lifecycle; no inventariar aquí (evita duplicar FinishedGoodStock).
-                await _lifecycle.TransitionAsync(
-                    order.Id,
-                    EstadoProducto.ProductoTerminado,
-                    viewerUserId.Value,
-                    justificacion: "Clasificación Bueno",
-                    cancellationToken);
-            }
-            else if (dto.Clasificacion == CalidadClasificacion.Malo)
-            {
-                await _lifecycle.TransitionAsync(
-                    order.Id,
-                    EstadoProducto.Confeccion,
-                    viewerUserId.Value,
-                    justificacion: "Clasificación Malo",
-                    cancellationToken);
-            }
-        }
-
-        return ServiceResult.Ok("Inspección registrada.");
+        return ServiceResult.Ok($"Inspección registrada. {movimiento.Message}");
     }
 }

@@ -21,7 +21,8 @@ public class EstadoProductoCicloTests
             Name = "Trazo",
             SortOrder = 1,
             Status = ProductionStageStatus.EnProceso,
-            QuantityReceived = 4
+            QuantityReceived = 4,
+            QuantitySent = 4 // C7: las unidades ya pasaron a Corte; la prenda sigue a su unidad
         };
         var corte = new ProductionOrderStage
         {
@@ -29,7 +30,8 @@ public class EstadoProductoCicloTests
             ProductionOrderId = 1,
             Name = "Corte",
             SortOrder = 2,
-            Status = ProductionStageStatus.Pendiente
+            Status = ProductionStageStatus.Pendiente,
+            QuantityReceived = 4
         };
         var order = new ProductionOrder
         {

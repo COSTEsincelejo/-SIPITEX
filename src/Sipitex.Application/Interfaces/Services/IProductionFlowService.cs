@@ -1,4 +1,5 @@
 using Sipitex.Application.DTOs;
+using Sipitex.Domain.Enums;
 
 namespace Sipitex.Application.Interfaces.Services;
 
@@ -42,6 +43,18 @@ public interface IProductionFlowService
         CancellationToken cancellationToken = default);
 
     Task<ServiceResult> PartialWithdrawAsync(PartialWithdrawalDto dto, int actorUserId, string actorName, string actorRole, CancellationToken cancellationToken = default);
+
+    // C8: aplica el dictamen de calidad a las unidades de la etapa de Control de Calidad.
+    // Aprobada → siguiente etapa · Reproceso → vuelven a Confección · Rechazada → merma.
+    Task<ServiceResult> ApplyQualityResultAsync(
+        int orderId,
+        int units,
+        QualityResult result,
+        string? motivo,
+        int actorUserId,
+        string actorName,
+        string actorRole,
+        CancellationToken cancellationToken = default);
 
     Task<ServiceResult> SetStagePermissionAsync(UpsertStagePermissionDto dto, CancellationToken cancellationToken = default);
     Task EnsureDefaultTemplatesAsync(CancellationToken cancellationToken = default);
